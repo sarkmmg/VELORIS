@@ -2,130 +2,236 @@
 <html lang="ka">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VELORIS OS — Luxury Tesla Infotainment</title>
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/icons/veloris.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/css/veloris.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>VELORIS — Tesla OS HUD, YouTube & YT Music</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#07090D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="VELORIS" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="icons/veloris.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/veloris.css" />
 </head>
-<body>
-  <header class="v-topbar">
-    <div class="v-brand">
-      <img src="/icons/veloris.svg" width="28" height="28" alt="VELORIS" />
-      <span>VELORIS</span>
-      <span id="mcu-badge" style="font-size:11px;color:var(--cyan);">MCU</span>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 role-car">
+
+  <div id="overspeedEdgeGlow"></div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header id="appHeader" class="bg-zinc-950/95 backdrop-blur-xl border-b border-zinc-800/80 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+        <button type="button" onclick="switchTab('home')" class="flex items-center gap-2 pr-2 shrink-0 group">
+          <div class="w-9 h-9 rounded-xl bg-[#0F131C] border border-cyan-500/40 flex items-center justify-center shadow-lg shadow-cyan-500/15 group-hover:scale-105 transition">
+            <img src="icons/veloris.svg" alt="VELORIS" class="w-6 h-6" />
+          </div>
+          <span class="font-extrabold tracking-[0.14em] text-base sm:text-lg text-white">VELO<span class="text-cyan-400">RIS</span></span>
+          <span id="velorisMcuBadge" class="car-only hidden sm:inline px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-[10px] font-bold text-cyan-300">MCU</span>
+          <span id="phoneStatusDot" class="phone-only w-2.5 h-2.5 rounded-full shrink-0 bg-zinc-600"></span>
+        </button>
+
+        <div class="car-only relative flex-1 min-w-[200px] sm:w-64 md:w-80">
+          <input id="globalSearchInput" type="text" placeholder="მოძებნე ვიდეო ან მუსიკა..."
+            onkeydown="if(event.key==='Enter') handleGlobalSearch()"
+            class="w-full bg-zinc-900 border border-zinc-800 focus:border-cyan-400 rounded-xl pl-3.5 pr-24 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition" />
+          <div class="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            <button type="button" id="voiceCmdBtn" onclick="startVoiceCommand()" title="ხმოვანი ბრძანება" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition shrink-0">🎙</button>
+            <button type="button" id="headerMicBtn" onclick="startVoiceSearch()" title="ხმოვანი ძიება" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition text-xs">🎤</button>
+            <button type="button" data-kb-toggle onclick="toggleKeyboard()" title="კლავიატურა" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition text-xs">⌨️</button>
+            <button type="button" onclick="handleGlobalSearch()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition">ძიება</button>
+          </div>
+        </div>
+
+        <div id="hdrSpeedBox" class="car-only hdr-speed shrink-0" title="სიჩქარე"><span id="hdrSpeed">0</span><small id="hdrSpeedUnit">km/h</small></div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[240px]">
+        <button type="button" onclick="VelorisCore.openTeslaFullscreen()" title="სრული ეკრანი (MCU2/3 Park)" class="car-only px-2.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold shrink-0 transition">⛶</button>
+        <button type="button" onclick="openPairQrModal()" class="car-only px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+          <span>📲</span><span id="headerPairCodeBadge">Pair QR</span>
+        </button>
+
+        <button type="button" id="locDot" onclick="openConsentModal()" title="მდებარეობა გაზიარებულია" class="hidden car-only shrink-0 h-10 px-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-xs font-bold text-emerald-300">📍 გაზიარება</button>
+        <a href="/admin.html" id="adminBtn" title="ადმინ პანელი" class="hidden car-only shrink-0 w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/50 text-base flex items-center justify-center">🛠</a>
+        <button type="button" id="meetChip" onclick="openSocialModal('meet')" class="hidden car-only shrink-0 h-10 px-3 rounded-xl bg-sky-600/20 border border-sky-500/50 text-xs font-bold text-sky-300">📍</button>
+        <button type="button" id="socialBtn" onclick="openSocialModal()" title="საზოგადოება" class="relative car-only shrink-0 w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-base flex items-center justify-center transition">👥<span id="socialBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-[10px] font-bold text-white flex items-center justify-center">0</span></button>
+        <button type="button" id="leaderBtn" onclick="openLeaderModal()" title="ლიდერბორდი" class="car-only shrink-0 w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-base flex items-center justify-center transition">🏆</button>
+        <button type="button" id="notifBell" onclick="openNotifModal()" title="შეტყობინებები" class="car-only relative shrink-0 w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-base flex items-center justify-center transition">🔔<span id="notifBadge" class="hidden notif-badge">0</span></button>
+        <button type="button" id="googleAccountBtn" onclick="openAccountModal()" class="drive-hide px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold flex items-center gap-2 shrink-0 transition">
+          <img id="accountAvatarMini" alt="" class="hidden w-5 h-5 rounded-full object-cover" referrerpolicy="no-referrer" />
+          <span id="accountDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="accountBtnLabel">Google შესვლა</span>
+        </button>
+      </div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="v-btn" onclick="VelorisVoice.start(function(t){ VelorisUI.toast('🎙️ ' + t); })">🎙️ ხმა</button>
-      <button class="v-btn" onclick="document.body.classList.toggle('light-mode')">🌓 თემა</button>
-      <button class="v-btn v-btn-cyan" onclick="openTeslaFullscreen()">⛶ Fullscreen (P)</button>
+
+    <div id="virtualKeyboard" class="hidden w-full mt-2.5 px-2 pt-2 pb-1 bg-zinc-950/98 border-t border-zinc-800 select-none">
+      <div id="kbRows"></div>
     </div>
   </header>
 
-  <!-- Single-Slot Auto-Rotating Diagnostics Bar -->
-  <div id="alert-slot" class="v-alert-slot v-alert-ok" onclick="openAlertsModal()" onmouseenter="VelorisDiagnostics.setPaused(true)" onmouseleave="VelorisDiagnostics.setPaused(false)">
-    🟢 ყველა სისტემა გამართულია
-  </div>
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 pb-28">
 
-  <!-- Adaptive Main Workspace -->
-  <main class="v-workspace">
-    <!-- Persistent Telemetry & Pairing Sidebar -->
-    <aside class="v-card">
-      <div class="v-grid-2">
-        <div class="v-kpi"><div class="v-kpi-label">სიჩქარე</div><div id="kpi-speed" class="v-kpi-val">0 კმ/სთ</div></div>
-        <div class="v-kpi"><div class="v-kpi-label">ბატარეა</div><div id="kpi-batt" class="v-kpi-val" style="color:var(--emerald)">84%</div></div>
-      </div>
-      <!-- Conditional TPMS Panel (Hidden unless tire pressure < minBar) -->
-      <div id="tpms-panel" class="v-kpi" style="display:none;border-color:var(--crimson);"></div>
-      <!-- Car Pairing Code for Mobile Scanner -->
-      <div class="v-kpi">
-        <div class="v-kpi-label">📱 მობილურის დაწყვილების კოდი</div>
-        <div id="car-pair-code" style="font-size:22px;font-weight:700;letter-spacing:3px;color:var(--cyan);margin:4px 0;">VLR-...</div>
-        <div id="car-pair-status" style="font-size:11px;color:var(--text-muted);">გახსენით /mobile.html სმარტფონზე</div>
-      </div>
-      <button class="v-btn" onclick="simulateLowAlerts()">🧪 შეცდომების დაფის ტესტი (3 Alert)</button>
-    </aside>
-
-    <!-- View 1: Google Maps Navigation -->
-    <section id="view-maps" class="v-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>🗺️ VELORIS Navigation (Tesla-Style Google Maps)</strong>
-        <button class="v-btn v-btn-cyan" onclick="VelorisMaps.findNearestCharger()">⚡ უახლოესი დამტენი</button>
-      </div>
-      <div id="veloris-map"></div>
-    </section>
-
-    <!-- View 2: YouTube & YT Music -->
-    <section id="view-media" class="v-card" style="display:none;">
-      <strong>🎵 YouTube &amp; YT Music Theater</strong>
-      <div id="media-stage" class="v-kpi" style="text-align:center;color:var(--text-muted);">აირჩიეთ ტრეკი ან გააგზავნეთ მობილურიდან</div>
-      <div id="media-quick-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </section>
-
-    <!-- View 3: Live TV / IPTV -->
-    <section id="view-tv" class="v-card" style="display:none;">
-      <strong>📺 Live TV / IPTV არხები</strong>
-      <div id="tv-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </section>
-
-    <!-- View 4: Cloud Library -->
-    <section id="view-cloud" class="v-card" style="display:none;">
-      <strong>☁️ VELORIS Cloud ბიბლიოთეკა</strong>
-      <div id="cloud-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </section>
-
-    <!-- View 5: Settings (MCU, TPMS Min Pressure, Admin) -->
-    <section id="view-settings" class="v-card" style="display:none;">
-      <strong>⚙️ სისტემის პარამეტრები</strong>
-      <div class="v-kpi">
-        <div class="v-kpi-label">⚡ მანქანის კომპიუტერი (MCU)</div>
-        <select class="v-input" style="margin-top:6px;" onchange="VelorisMCU.setOverride(this.value)">
-          <option value="auto">Auto (ავტომატური WebGL / მოდელი)</option>
-          <option value="mcu1">MCU1 — Nvidia Tegra (YT Music Lite)</option>
-          <option value="mcu2">MCU2 — Intel Atom</option>
-          <option value="mcu3">MCU3 — AMD Ryzen</option>
-        </select>
-      </div>
-      <div class="v-kpi">
-        <div style="display:flex;justify-content:space-between;">
-          <span class="v-kpi-label">🛞 საბურავის მინიმალური წნევა</span>
-          <strong id="lbl-min-bar" style="color:var(--cyan);font-size:12px;">2.5 BAR</strong>
+    <section id="searchPanel" class="car-only hidden" role="dialog" aria-label="ძიების შედეგები">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-4 pb-32 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="searchPanelTitle" class="text-base sm:text-lg font-extrabold text-white truncate">🔎</h2>
+          <div class="flex items-center gap-2 shrink-0"><button type="button" onclick="shufflePanel()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white">🔀 შემთხვევითი</button><button type="button" onclick="closeSearchPanel()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">✕ დახურვა</button></div>
         </div>
-        <input type="range" min="2.0" max="3.0" step="0.1" value="2.5" style="width:100%;margin-top:8px;" oninput="updateMinPressure(this.value)" />
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a class="v-btn" href="/mobile.html">📱 Mobile ვერსია</a>
-        <a class="v-btn" href="/lite.html">⚡ MCU1 Lite</a>
-        <a class="v-btn" href="/admin.html">🔐 Admin (PIN)</a>
+        <div id="searchPanelStatus" class="text-sm text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-3"></div>
+        <div id="searchPanelGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        <div class="flex justify-center"><button type="button" id="searchPanelMore" onclick="loadMoreSearch()" class="hidden px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-200">მეტის ჩატვირთვა ↓</button></div>
+        <div id="searchPlaylistsBlock" class="hidden space-y-2">
+          <h3 class="text-sm font-extrabold text-white">📚 პლეილისტები</h3>
+          <div id="searchPlaylistsRow" class="pl-row"></div>
+        </div>
       </div>
     </section>
+
+    <section id="playerWrapper" class="car-only hidden mb-5">
+      <div id="playerFrameBox" class="relative w-full aspect-video max-h-[56vh] bg-black rounded-2xl overflow-hidden border border-zinc-800 shadow-2xl">
+        <div id="ytPlayerMount" class="w-full h-full"></div>
+        <div id="pipOverlayBar" class="hidden absolute inset-x-0 top-0 bg-gradient-to-b from-black/90 to-transparent p-2 flex items-center justify-between gap-2">
+          <span id="pipTitle" class="text-[11px] font-semibold text-white truncate">ვიდეო</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="expandFromPip()" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white">გაშლა</button>
+            <button type="button" onclick="stopPlayback()" class="px-2 py-1 rounded-lg bg-red-600/80 hover:bg-red-600 text-[11px] font-bold text-white">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="fullPlayerControls" class="mt-2.5 bg-zinc-900/90 border border-zinc-800/90 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span id="playerModeBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-red-600/20 text-red-400 border border-red-500/30">YouTube</span>
+            <span id="queueCounter" class="text-xs text-zinc-400">1 / 1</span>
+          </div>
+          <h2 id="nowPlayingTitle" class="text-sm sm:text-base font-bold text-white truncate mt-1">აირჩიე ვიდეო ან სიმღერა</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleLikeCurrentTrack()" id="fullLikeBtn" title="მოწონება" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-bold transition">🤍</button>
+          <button type="button" onclick="playPrevious()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-semibold transition">⏮ წინა</button>
+          <button type="button" id="playPauseBtn" onclick="togglePlayPause()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold transition">⏯ პაუზა</button>
+          <button type="button" onclick="playNext()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-semibold transition">შემდეგი ⏭</button>
+          <button type="button" onclick="switchTab('home')" title="ჩაკეცვა Home-ზე" class="px-3 py-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200 transition">🚘 Home-ზე ჩაკეცვა</button>
+        </div>
+      </div>
+    </section>
+
+    <div data-include="views/dashboard.html" data-role="car"></div>
+    <div data-include="views/youtube.html" data-role="car"></div>
+    <div data-include="views/music.html" data-role="car"></div>
+    <div data-include="views/tv.html" data-role="car"></div>
+    <div data-include="views/phone.html" data-role="phone"></div>
+    <div data-include="views/vehicle.html" data-role="car"></div>
+    <div data-include="views/remote.html" data-role="car"></div>
+
   </main>
 
-  <!-- Auto-Resize & Scrollable Full Diagnostics Modal -->
-  <div id="alerts-modal" class="v-modal-backdrop" onclick="if(event.target===this) closeAlertsModal()">
-    <div class="v-modal-box">
-      <div class="v-topbar"><strong>🛡️ ყველა აქტიური შეცდომა</strong><button class="v-btn" onclick="closeAlertsModal()">✕</button></div>
-      <div id="modal-body" class="v-modal-body"></div>
+  <div id="bottomDock" class="car-only" role="navigation" aria-label="სწრაფი გადასვლა">
+    <button type="button" id="tab-home" class="dock-btn" title="თავი" aria-label="თავი" onclick="switchTab('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></button>
+    <button type="button" id="tab-youtube" class="dock-btn" title="YouTube" aria-label="YouTube" onclick="switchTab('youtube')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="4"/><path d="M10.5 9.5v5l4.2-2.5z" fill="currentColor"/></svg></button>
+    <button type="button" id="tab-music" class="dock-btn" title="YT Music" aria-label="YT Music" onclick="switchTab('music')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3v6.4"/></svg></button>
+    <button type="button" id="tab-tv" class="dock-btn" title="Live TV" aria-label="Live TV" onclick="switchTab('tv')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M9 3l3 3 3-3"/></svg></button>
+    <button type="button" id="tab-vehicle" class="dock-btn" title="მანქანა" aria-label="მანქანა" onclick="switchTab('vehicle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5v-3l2-4.5a2 2 0 0 1 1.8-1.2h8.4A2 2 0 0 1 18 8l2 4.5v3"/><path d="M3.5 15.5h17v2.5h-3v-1.2M6.5 16.8V18h-3v-2.5"/><circle cx="7.5" cy="14" r=".6" fill="currentColor"/><circle cx="16.5" cy="14" r=".6" fill="currentColor"/></svg><span id="headerBattery" class="hidden dock-badge"></span></button>
+    <button type="button" id="tab-settings" class="dock-btn" title="პარამეტრები" aria-label="პარამეტრები" onclick="openSettingsModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5h0a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
+  </div>
+
+  <div id="slimMusicBar" class="car-only hidden static-bottom-center-bar backdrop-blur-xl">
+    <div id="slimSwipeHint" class="swipe-hint"></div>
+    <div class="flex items-center justify-between gap-2 h-[38px]">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <button type="button" onclick="toggleLikeCurrentTrack()" id="slimLikeBtn" class="text-sm shrink-0">🤍</button>
+        <div class="min-w-0">
+          <div id="slimTrackTitle" class="text-xs font-bold text-white truncate leading-tight">მუსიკა</div>
+          <div id="slimTimeDisplay" class="text-[10px] text-zinc-400 leading-tight">0:00 / 0:00</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="playPrevious()" class="mini-btn">⏮</button>
+        <button type="button" id="slimPlayPauseBtn" onclick="togglePlayPause()" class="mini-btn mini-btn-red">⏸</button>
+        <button type="button" onclick="playNext()" class="mini-btn">⏭</button>
+        <button type="button" onclick="stopPlayback()" class="mini-btn text-zinc-400">✕</button>
+      </div>
+    </div>
+    <input id="slimProgressBar" type="range" min="0" max="100" value="0" oninput="seekAudioBar(this.value)" class="w-full slim-range mt-1" />
+  </div>
+
+  <nav id="phoneNav" class="phone-only">
+    <button type="button" id="pnav-control" onclick="switchPhonePane('control')"><span>🎛️</span><b>პულტი</b></button>
+    <button type="button" id="pnav-search" onclick="switchPhonePane('search')"><span>🔎</span><b>ძიება</b></button>
+    <button type="button" id="pnav-nav" onclick="switchPhonePane('nav')"><span>🧭</span><b>რუკა</b></button>
+    <button type="button" id="pnav-connect" onclick="switchPhonePane('connect')"><span>🔗</span><b>კავშირი</b></button>
+    <button type="button" id="pnav-social" onclick="openSocialModal()" class="relative"><span>👥</span><b>საზოგადოება</b><i id="socialBadgePhone" class="hidden notif-badge" style="font-style:normal">0</i></button>
+  </nav>
+
+  <!-- VELORIS Auto-Resize & Scrollable Full Diagnostics Modal -->
+  <div id="velorisAlertsModal" class="hidden" onclick="if(event.target===this) VelorisDiagnostics.closeModal()">
+    <div class="v-alerts-dialog">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">🛡️ ყველა აქტიური შეცდომა</h3>
+          <p id="velorisAlertsSub" class="text-[11px] text-zinc-400"></p>
+        </div>
+        <button type="button" onclick="VelorisDiagnostics.closeModal()" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold">✕</button>
+      </div>
+      <div id="velorisAlertsList" class="v-alerts-body"></div>
     </div>
   </div>
 
-  <!-- Bottom Navigation Dock -->
-  <nav class="v-dock">
-    <button class="v-btn active" onclick="switchView('maps', this)">🗺️ რუკა</button>
-    <button class="v-btn" onclick="switchView('media', this)">🎵 მედია</button>
-    <button class="v-btn" onclick="switchView('tv', this)">📺 TV</button>
-    <button class="v-btn" onclick="switchView('cloud', this)">☁️ Cloud</button>
-    <button class="v-btn" onclick="switchView('settings', this)">⚙️ სეთინგი</button>
-  </nav>
+  <div data-include="views/pair-qr.html" data-role="car"></div>
+  <div data-include="views/account.html"></div>
+  <div data-include="views/extras.html" data-role="car"></div>
+  <div data-include="views/cloud.html" data-role="car"></div>
+  <div data-include="views/social.html"></div>
+  <div data-include="views/settings.html"></div>
 
-  <div id="v-toast" class="v-toast"></div>
+  <div id="toastBox" class="hidden fixed top-20 right-4 z-50 bg-zinc-900 border border-zinc-700 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-2xl"></div>
 
-  <script src="/js/mcu-detect.js"></script>
-  <script src="/js/diagnostics.js"></script>
-  <script src="/js/maps.js"></script>
-  <script src="/js/firebase-bridge.js"></script>
-  <script src="/js/player.js"></script>
-  <script src="/js/voice.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="js/core.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/utils.js" defer></script>
+  <script src="js/account.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+  <script src="js/nav.js" defer></script>
+  <script src="js/veloris-maps.js" defer></script>
+  <script src="js/player.js" defer></script>
+  <script src="js/search.js" defer></script>
+  <script src="js/navplus.js" defer></script>
+  <script src="js/discover.js" defer></script>
+  <script src="js/cards.js" defer></script>
+  <script src="js/youtube.js" defer></script>
+  <script src="js/music.js" defer></script>
+  <script src="js/tv.js" defer></script>
+  <script src="js/remote.js" defer></script>
+  <script src="js/veloris-diagnostics.js" defer></script>
+  <script src="js/vehicle.js" defer></script>
+  <script src="js/keyboard.js" defer></script>
+  <script src="js/settings.js" defer></script>
+  <script src="js/qr.js" defer></script>
+  <script src="js/install.js" defer></script>
+  <script src="js/pin.js" defer></script>
+  <script src="js/sync.js" defer></script>
+  <script src="js/phone.js" defer></script>
+  <script src="js/extras.js" defer></script>
+  <script src="js/cloud.js" defer></script>
+  <script src="js/social.js" defer></script>
+  <script src="js/voice.js" defer></script>
+  <script src="js/veloris-core.js" defer></script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>

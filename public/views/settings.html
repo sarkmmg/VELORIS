@@ -1,0 +1,181 @@
+<!-- პარამეტრების მოდალი (js/settings.js) — ყველა ძველი პარამეტრი + VELORIS TPMS/MCU/ბატარეა -->
+<div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="text-lg font-extrabold text-white">VELORIS პარამეტრები</h3>
+      <button type="button" onclick="closeSettingsModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+    </div>
+
+    <!-- VELORIS ტელემეტრია, TPMS და MCU -->
+    <div class="rounded-2xl bg-zinc-950 border border-cyan-500/30 p-3.5 space-y-3 text-xs">
+      <div class="font-bold text-cyan-400">🛡️ VELORIS დიაგნოსტიკა და MCU</div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-zinc-400 mb-1">🛞 მინ. წნევა: <b id="minTireBarLabel" class="text-white">2.5 BAR</b></label>
+          <input id="setMinTireBar" type="range" min="2.0" max="3.0" step="0.1" value="2.5" oninput="saveAppSettings()" class="w-full slim-range mt-1" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">🔋 ბატარეის ზღვარი: <b id="lowBattLabel" class="text-amber-400">20%</b></label>
+          <input id="setLowBattThreshold" type="range" min="10" max="35" step="5" value="20" oninput="saveAppSettings()" class="w-full slim-range mt-1" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-zinc-400 mb-1">⏱️ შეცდომის ცვლა: <b id="alertRotateLabel" class="text-white">4.5 წმ</b></label>
+          <input id="setAlertRotateSec" type="range" min="3" max="8" step="0.5" value="4.5" oninput="saveAppSettings()" class="w-full slim-range mt-1" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">⚡ მანქანის MCU</label>
+          <select id="setMcuOverride" onchange="saveAppSettings()" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-white">
+            <option value="auto">Auto (ავტომატური)</option>
+            <option value="mcu1">MCU1 (Tegra · Lite)</option>
+            <option value="mcu2">MCU2 (Intel Atom)</option>
+            <option value="mcu3">MCU3 (AMD Ryzen)</option>
+          </select>
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-zinc-300 font-semibold">
+        <input id="setTpmsOnlyOnError" type="checkbox" checked onchange="saveAppSettings()" class="rounded bg-zinc-900 border-zinc-700" />
+        <span>TPMS ვიზუალი გამოჩნდეს მხოლოდ შეცდომის დროს</span>
+      </label>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 text-xs">
+      <div>
+        <label class="block text-zinc-400 mb-1">სიჩქარის ერთეული</label>
+        <select id="setSpeedUnit" onchange="saveAppSettings()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+          <option value="kmh">KM/H</option>
+          <option value="mph">MPH</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 mb-1">ლიმიტის დაშვება (<span id="tolerancePreview">+10 კმ/სთ</span>)</label>
+        <div class="flex gap-1.5">
+          <select id="setToleranceType" onchange="saveAppSettings()" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-white">
+            <option value="kmh">კმ/სთ</option>
+            <option value="percent">%</option>
+          </select>
+          <input id="setToleranceValue" type="number" min="0" max="100" value="10" oninput="saveAppSettings()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 text-xs">
+      <div>
+        <label class="block text-zinc-400 mb-1">PiP ფანჯრის ზომა</label>
+        <select id="setPipSize" onchange="saveAppSettings()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+          <option value="260px">პატარა</option>
+          <option value="300px">საშუალო</option>
+          <option value="380px">დიდი</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 mb-1">სიკაშკაშე: <span id="brightnessValLabel">100%</span></label>
+        <input id="setBrightness" type="range" min="40" max="120" value="100" oninput="saveAppSettings()" class="w-full slim-range mt-2" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 text-xs">
+      <div>
+        <label class="block text-zinc-400 mb-1">სვაიპის მგრძნობელობა: <span id="swipeSensLabel">70</span></label>
+        <input id="setSwipeSensitivity" type="range" min="20" max="200" step="5" value="70" oninput="saveAppSettings()" class="w-full slim-range mt-2" />
+      </div>
+      <div>
+        <label class="block text-zinc-400 mb-1">Drive-ზე გადასვლის სიჩქარე (კმ/სთ)</label>
+        <input id="setAutoDriveSpeed" type="number" min="5" max="100" value="20" oninput="saveAppSettings()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        <label class="mt-2 flex items-center gap-2 text-zinc-300"><input id="setDriveNever" type="checkbox" onchange="onDriveNeverChange(this)" /> ვიდეო არასოდეს გამოირთოს</label>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 text-xs">
+      <div>
+        <label class="block text-zinc-400 mb-1">ნავიგაციის კურსორი</label>
+        <select id="setNavCursor" onchange="saveAppSettings()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+          <option value="arrow">➤ ისარი</option>
+          <option value="triangle">▲ სამკუთხედი</option>
+          <option value="car">🚘 მანქანა</option>
+          <option value="dot">● წერტილი</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 mb-1">რუკის ზუმი: <span id="navZoomLabel">17.0</span></label>
+        <input id="setNavZoom" type="range" min="13" max="19" step="0.5" value="17" oninput="saveAppSettings(); if (smoothMap) smoothMap.setZoom(appState.settings.navZoom)" class="w-full slim-range mt-2" />
+      </div>
+    </div>
+
+    <div class="space-y-2 text-xs">
+      <label class="flex items-center gap-2 text-zinc-300 font-semibold">
+        <input id="setAutoplayOnOpen" type="checkbox" checked onchange="saveAppSettings()" class="rounded bg-zinc-950 border-zinc-700" />
+        <span>გახსნისას ბოლო ვიდეოს/სიმღერის ავტომატური გაგრძელება</span>
+      </label>
+      <label class="flex items-center gap-2 text-zinc-300 font-semibold">
+        <input id="setDriveAudioOnly" type="checkbox" checked onchange="saveAppSettings()" class="rounded bg-zinc-950 border-zinc-700" />
+        <span>მოძრაობისას მხოლოდ ხმა</span>
+      </label>
+    </div>
+
+    <div class="flex items-center justify-between text-xs pt-1">
+      <label class="flex items-center gap-2 text-zinc-300 font-semibold">
+        <input id="setAutoNext" type="checkbox" checked onchange="saveAppSettings()" class="rounded bg-zinc-950 border-zinc-700" />
+        <span>შემდეგი ტრეკის ავტომატური ჩართვა</span>
+      </label>
+      <button type="button" onclick="resetMaxSpeed()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-200">მაქს. სიჩქარის განულება</button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 text-xs p-3 rounded-2xl bg-zinc-950 border border-zinc-800">
+      <span class="text-zinc-400">სიგნალის ტესტირება</span>
+      <button type="button" id="testOverspeedBtn" onclick="toggleOverspeedTest()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-red-600 text-xs font-bold text-white transition">🚨 ტესტი ჩართვა</button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 text-xs p-3 rounded-2xl bg-zinc-950 border border-zinc-800">
+      <span class="text-zinc-400">ინტერფეისი: <b id="uiModeLabel" class="text-white">ავტო</b></span>
+      <button type="button" onclick="cycleUiMode()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-200">🔁 შეცვლა</button>
+    </div>
+    <p id="syncSettingsNote" class="text-[11px] text-emerald-400/90 hidden">🔗 პარამეტრები სინქრონიზებულია.</p>
+
+    <div class="grid grid-cols-2 gap-3 text-xs">
+      <div>
+        <label class="block text-zinc-400 mb-1">🔔 შეტყობინებები ინახება</label>
+        <select id="setNotifKeep" onchange="xSetSetting('notifKeepDays', Number(this.value)); notifPurge(); notifRender()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+          <option value="1">1 დღე</option><option value="3">3 დღე</option><option value="7">1 კვირა</option><option value="14">2 კვირა</option><option value="30">1 თვე</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 mb-1">⚡ მგზავრობები ინახება</label>
+        <select id="setTripKeep" onchange="xSetSetting('tripKeepDays', Number(this.value)); tripPurge(); tripRender()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+          <option value="30">1 თვე</option><option value="90">3 თვე</option><option value="180">6 თვე</option><option value="365">1 წელი</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="text-xs">
+      <label class="block text-zinc-400 mb-1">🎨 აქცენტის ფერი</label>
+      <div id="themeChoice" class="flex flex-wrap gap-2">
+        <button type="button" data-theme="red" onclick="setTheme('red')" class="theme-sw" style="--c:#dc2626"></button>
+        <button type="button" data-theme="blue" onclick="setTheme('blue')" class="theme-sw" style="--c:#2563eb"></button>
+        <button type="button" data-theme="green" onclick="setTheme('green')" class="theme-sw" style="--c:#16a34a"></button>
+        <button type="button" data-theme="teal" onclick="setTheme('teal')" class="theme-sw" style="--c:#0d9488"></button>
+        <button type="button" data-theme="purple" onclick="setTheme('purple')" class="theme-sw" style="--c:#9333ea"></button>
+        <button type="button" data-theme="pink" onclick="setTheme('pink')" class="theme-sw" style="--c:#db2777"></button>
+        <button type="button" data-theme="amber" onclick="setTheme('amber')" class="theme-sw" style="--c:#d97706"></button>
+        <button type="button" data-theme="custom" id="themeCustomSw" onclick="setCustomTheme()" class="theme-sw theme-custom" style="--c:#dc2626">＋</button>
+      </div>
+      <div class="mt-3 space-y-2 rounded-2xl bg-zinc-950 border border-zinc-800 p-3">
+        <input id="themeH" type="range" min="0" max="360" value="0" oninput="setCustomTheme()" class="hue-range" />
+        <label class="flex items-center gap-2 text-[11px] text-zinc-500">სიმკვეთრე <input id="themeS" type="range" min="20" max="100" value="80" oninput="setCustomTheme()" class="flex-1" /></label>
+        <label class="flex items-center gap-2 text-[11px] text-zinc-500">სიკაშკაშე <input id="themeL" type="range" min="30" max="65" value="50" oninput="setCustomTheme()" class="flex-1" /></label>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 text-xs">
+      <button type="button" onclick="closeSettingsModal(); openVehicleModal()" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-100">🚗 მანქანა, VIN და MCU</button>
+      <button type="button" onclick="closeSettingsModal(); openTripsModal()" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-100">⚡ მგზავრობები</button>
+      <button type="button" onclick="closeSettingsModal(); openNotifModal()" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-100">🔔 შეტყობინებები</button>
+    </div>
+
+    <div class="text-xs">
+      <label class="block text-zinc-400 mb-1">YouTube Data API Key (სურვილისამებრ)</label>
+      <input id="setApiKey" type="text" data-no-kb placeholder="AIza..." oninput="saveAppSettings()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none" />
+    </div>
+  </div>
+</div>

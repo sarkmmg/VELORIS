@@ -1,0 +1,82 @@
+<!-- მანქანის პანელი (js/vehicle.js): ბატარეა, მანძილი, დატენვა, კლიმატი, ვიზუალური TPMS -->
+<section id="view-vehicle" class="hidden max-w-5xl mx-auto space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <h2 class="text-lg font-extrabold text-white">🚗 ჩემი მანქანა</h2>
+      <span id="vehStatusChip" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400">არ არის დაკავშირებული</span>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" onclick="refreshVehicle(true)" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">↻ განახლება</button>
+      <button type="button" onclick="openPairQrModal()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">📱 ტელეფონის დაწყვილება</button>
+      <button type="button" onclick="switchTab('remote')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300">🔑 კოდები</button>
+    </div>
+  </div>
+
+  <div id="vehSetup" class="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-3">
+    <div class="text-sm font-bold text-white">მანქანის მონაცემების მიერთება</div>
+    <p class="text-xs text-zinc-400 leading-relaxed">
+      მონაცემები მოდის <b>Teslemetry</b>, <b>Firebase Realtime Database</b> ან <b>Android BLE აპიდან</b>.
+    </p>
+    <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-3 space-y-2">
+      <div class="text-xs font-bold text-white">⚡ Teslemetry</div>
+      <div class="grid sm:grid-cols-3 gap-2 text-xs">
+        <input id="vehTmToken" type="password" data-no-kb autocomplete="off" placeholder="Teslemetry API ტოკენი" class="sm:col-span-2 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-white outline-none" />
+        <input id="vehTmVin" type="text" data-no-kb maxlength="17" placeholder="VIN (არასავალდებულო)" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-white outline-none uppercase" />
+      </div>
+      <button type="button" onclick="saveTeslemetry()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">დაკავშირება</button>
+    </div>
+    <div class="text-[11px] text-zinc-500">ან Firebase-ით:</div>
+    <div class="grid sm:grid-cols-3 gap-2 text-xs">
+      <input id="vehFbUrl" type="url" placeholder="https://პროექტი-default-rtdb.firebaseio.com" class="sm:col-span-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-white outline-none" />
+      <input id="vehFbPath" type="text" data-no-kb placeholder="telemetry" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-white outline-none" />
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" onclick="saveVehicleSource()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">შენახვა და დაკავშირება</button>
+      <button type="button" onclick="toggleVehicleDemo()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold">👁️ დემო მონაცემები</button>
+    </div>
+  </div>
+
+  <div id="vehDemoBanner" class="hidden text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">👁️ ეს დემო მონაცემებია — რეალური მანქანის მონაცემები არ არის.</div>
+
+  <div id="vehGrid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950 p-5 space-y-4">
+      <div class="flex items-end justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">ბატარეა</div>
+          <div class="flex items-baseline gap-1"><span id="vehBattery" class="text-6xl font-black text-white">--</span><span class="text-2xl font-bold text-zinc-400">%</span></div>
+        </div>
+        <div class="text-right">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">დარჩენილი მანძილი</div>
+          <div class="flex items-baseline gap-1 justify-end"><span id="vehRange" class="text-4xl font-extrabold text-white">--</span><span id="vehRangeUnit" class="text-lg font-bold text-zinc-400">კმ</span></div>
+        </div>
+      </div>
+      <div class="relative h-5 rounded-full bg-zinc-800 overflow-hidden">
+        <div id="vehBatteryBar" class="absolute inset-y-0 left-0 rounded-full bg-emerald-500 transition-all duration-700" style="width:0%"></div>
+        <div id="vehChargeLimit" class="hidden absolute inset-y-0 w-0.5 bg-white/80"></div>
+      </div>
+      <div id="vehCharging" class="hidden rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 text-sm text-emerald-200 font-semibold"></div>
+    </div>
+
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 grid grid-cols-2 gap-3 content-start">
+      <div class="veh-stat"><div class="k">🌡️ სალონი</div><div id="vehInside" class="v">--</div></div>
+      <div class="veh-stat"><div class="k">☁️ გარეთ</div><div id="vehOutside" class="v">--</div></div>
+      <div class="veh-stat"><div class="k">🔒 დაკეტილი</div><div id="vehLocked" class="v">--</div></div>
+      <div class="veh-stat"><div class="k">👁️ Sentry</div><div id="vehSentry" class="v">--</div></div>
+      <div class="veh-stat"><div class="k">🛣️ გარბენი</div><div id="vehOdo" class="v">--</div></div>
+      <div class="veh-stat"><div class="k">⬇️ ვერსია</div><div id="vehSoftware" class="v">--</div></div>
+    </div>
+
+    <!-- ვიზუალური SVG TPMS შასი + 4 სტატისტიკა -->
+    <div class="lg:col-span-3 rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-3">
+      <div id="vehTpmsVisual"></div>
+      <div class="hidden">
+        <span id="vehTireFl"></span><span id="vehTireFr"></span><span id="vehTireRl"></span><span id="vehTireRr"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between text-[11px] text-zinc-500">
+    <span id="vehUpdated"></span>
+    <button type="button" onclick="clearVehicleSource()" class="underline hover:text-zinc-300">წყაროს შეცვლა</button>
+  </div>
+</section>

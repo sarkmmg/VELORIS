@@ -1,0 +1,144 @@
+<!-- VELORIS ტელეფონის აპი (js/phone.js) — მხოლოდ სკანერი და კოდის შეყვანა, QR გენერატორის გარეშე -->
+<section id="view-phone" class="hidden max-w-xl mx-auto space-y-3">
+
+  <div id="installBanner" class="hidden rounded-2xl border border-cyan-500/30 bg-gradient-to-r from-cyan-600/15 to-zinc-900 p-3 flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-[#0F131C] border border-cyan-500/40 flex items-center justify-center shrink-0"><img src="icons/veloris.svg" alt="" class="w-6 h-6" /></div>
+    <div class="min-w-0 flex-1">
+      <div class="text-sm font-bold text-white">დააყენე VELORIS აპად</div>
+      <div class="text-[11px] text-zinc-400">სწრაფი გახსნა მთელ ეკრანზე, ბრაუზერის გარეშე</div>
+    </div>
+    <button type="button" onclick="installApp()" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shrink-0">დაყენება</button>
+    <button type="button" onclick="dismissInstallBanner()" class="text-zinc-500 text-lg px-1">✕</button>
+  </div>
+
+  <!-- ═══ პულტი ═══ -->
+  <div id="pane-control" class="phone-pane space-y-3">
+    <div id="phoneConnBox" class="rounded-2xl border border-zinc-800 bg-zinc-900 p-3 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div id="phoneConnTitle" class="text-sm font-bold text-white">მანქანასთან კავშირი არ არის</div>
+        <div id="phoneConnSub" class="text-[11px] text-zinc-400">დაასკანერე მანქანის QR ან შეიყვანე კოდი</div>
+      </div>
+      <button type="button" id="phoneConnBtn" onclick="openPhoneScanner()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 active:bg-emerald-500 text-white text-xs font-bold shrink-0">📷 სკანირება</button>
+    </div>
+
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+      <div class="relative aspect-video bg-zinc-950">
+        <img id="phoneThumb" alt="" class="absolute inset-0 w-full h-full object-cover hidden" />
+        <div id="phoneThumbEmpty" class="absolute inset-0 flex items-center justify-center text-5xl opacity-30">🎵</div>
+        <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-zinc-900 to-transparent"></div>
+        <button type="button" id="phoneLikeBtn" onclick="phoneLike()" class="absolute top-3 right-3 w-11 h-11 rounded-full bg-black/60 text-xl">🤍</button>
+      </div>
+      <div class="p-4 space-y-3 -mt-6 relative">
+        <div>
+          <div class="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">მანქანაში უკრავს</div>
+          <div id="phoneNowTitle" class="text-base font-extrabold text-white line-clamp-2 leading-snug">არაფერი</div>
+        </div>
+        <div>
+          <input id="phoneSeek" type="range" min="0" max="100" value="0" onchange="phoneSeek(this.value)" oninput="phoneSeeking=true" class="w-full slim-range phone-range" />
+          <div id="phoneNowTime" class="flex justify-between text-[11px] text-zinc-500 mt-1"><span>0:00</span><span>0:00</span></div>
+        </div>
+        <div class="grid grid-cols-5 gap-2 items-center">
+          <button type="button" onclick="phoneSeekBy(-15)" class="py-3 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-xs font-bold">−15</button>
+          <button type="button" onclick="remoteCmd('PREV')" class="py-3.5 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-xl">⏮</button>
+          <button type="button" id="phonePlayBtn" onclick="remoteCmd('PLAY_PAUSE')" class="py-4 rounded-2xl bg-red-600 active:bg-red-500 text-white text-2xl font-bold">▶</button>
+          <button type="button" onclick="remoteCmd('NEXT')" class="py-3.5 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-xl">⏭</button>
+          <button type="button" onclick="phoneSeekBy(15)" class="py-3 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-xs font-bold">+15</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ძიება ═══ -->
+  <div id="pane-search" class="phone-pane hidden space-y-3">
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
+      <div class="flex bg-zinc-950 rounded-2xl border border-zinc-800 p-1 text-xs font-bold">
+        <button type="button" id="phoneKindVideo" onclick="setPhoneKind('youtube')" class="flex-1 py-2 rounded-xl bg-red-600 text-white">▶️ ვიდეო</button>
+        <button type="button" id="phoneKindMusic" onclick="setPhoneKind('music')" class="flex-1 py-2 rounded-xl text-zinc-300">🎵 მუსიკა</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="phoneSearchInput" type="search" enterkeyhint="search" placeholder="მოძებნე ვიდეო ან სიმღერა..." oninput="phoneSearchEmptyCheck(this)" onkeydown="if(event.key==='Enter') phoneSearch()" class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 focus:border-cyan-400 rounded-2xl px-4 py-3 text-base text-white outline-none" />
+        <button type="button" id="phoneMicBtn" onclick="phoneVoice('phone')" class="px-4 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-lg" aria-label="ხმოვანი ძიება">🎤</button>
+        <button type="button" onclick="phoneSearch()" class="px-5 rounded-2xl bg-red-600 active:bg-red-500 text-white text-sm font-bold">🔎</button>
+      </div>
+      <button type="button" id="phoneCarMicBtn" onclick="phoneVoice('car')" class="w-full py-3 rounded-2xl bg-zinc-950 border border-zinc-800 active:bg-zinc-800 text-xs font-bold text-zinc-200">🎤 თქვი ტელეფონით → მანქანაში მოიძებნება</button>
+    </div>
+    <div id="phoneGuestHome" class="hidden space-y-4"></div>
+    <div id="phoneResults" class="space-y-2"></div>
+    <button type="button" id="phoneMoreBtn" onclick="phoneSearchMore()" class="hidden w-full py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200">მეტის ჩატვირთვა ↓</button>
+  </div>
+
+  <!-- ═══ ნავიგაცია ═══ -->
+  <div id="pane-nav" class="phone-pane hidden space-y-3">
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
+      <div class="text-sm font-bold text-white">🧭 მისამართი მანქანაში</div>
+      <div class="flex gap-2 relative">
+        <div id="phoneNavSuggest" class="nav-suggest hidden" style="top:calc(100% + 6px)"></div>
+        <input id="phoneNavInput" autocomplete="off" type="search" enterkeyhint="go" placeholder="ქალაქი, მისამართი ან ადგილი..." onkeydown="if(event.key==='Enter') phoneNavigate()" class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 focus:border-sky-500 rounded-2xl px-4 py-3 text-base text-white outline-none" />
+        <button type="button" onclick="phoneNavigate()" class="px-5 rounded-2xl bg-sky-600 active:bg-sky-500 text-white text-sm font-bold">გაგზავნა</button>
+      </div>
+      <div id="phoneRecents" class="flex flex-wrap gap-2"></div>
+      <button type="button" onclick="phoneClearRoute()" class="w-full py-2.5 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-xs font-bold text-zinc-200">✕ მარშრუტის გაუქმება</button>
+    </div>
+
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
+      <div class="text-sm font-bold text-white">📡 მანქანის ტელემეტრია</div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-2xl bg-zinc-950 border border-zinc-800 py-3"><div id="phoneSpeed" class="text-2xl font-extrabold text-white">0</div><div id="phoneSpeedUnit" class="text-[10px] text-zinc-500">KM/H</div></div>
+        <div class="rounded-2xl bg-zinc-950 border border-zinc-800 py-3"><div id="phoneLimit" class="text-2xl font-extrabold text-white">–</div><div class="text-[10px] text-zinc-500">ლიმიტი</div></div>
+        <div class="rounded-2xl bg-zinc-950 border border-zinc-800 py-3 px-1"><div id="phoneDest" class="text-[11px] font-bold text-sky-300 line-clamp-2 min-h-[2rem] flex items-center justify-center">მარშრუტი არაა</div><div class="text-[10px] text-zinc-500">დანიშნულება</div></div>
+      </div>
+      <div id="phoneRoad" class="text-[11px] text-zinc-500 truncate"></div>
+    </div>
+  </div>
+
+  <!-- ═══ კავშირი (მხოლოდ QR სკანერი + ხელით კოდი + Google ორმხრივი Auto-Sync) ═══ -->
+  <div id="pane-connect" class="phone-pane hidden space-y-3">
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-3 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-2xl mx-auto">📷</div>
+      <div id="connectStatus" class="text-sm font-bold text-white">მანქანასთან დაკავშირება</div>
+      <p class="text-[12px] text-zinc-400">დაასკანერე მანქანის <b>Pair QR</b> — Google ანგარიში ორივე მოწყობილობაზე ავტომატურად დასინქრონდება.</p>
+      <button type="button" onclick="openPhoneScanner()" class="w-full py-4 rounded-2xl bg-emerald-600 active:bg-emerald-500 text-white text-sm font-extrabold">📷 QR სკანერის გახსნა</button>
+      <button type="button" id="phoneDisconnectBtn" onclick="phoneDisconnect()" class="hidden w-full py-3 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-xs font-bold text-zinc-200">🔌 გათიშვა</button>
+    </div>
+
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-4 space-y-2.5">
+      <div class="text-xs font-bold text-zinc-200">⌨️ კოდის ხელით შეყვანა</div>
+      <div class="flex gap-2">
+        <input id="manualPairCodeInput" type="text" inputmode="numeric" autocapitalize="characters" placeholder="TM-1234 ან 1234" class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 focus:border-emerald-500 rounded-2xl px-4 py-3 text-base font-bold uppercase text-white outline-none" />
+        <button type="button" onclick="phoneManualConnect()" class="px-5 rounded-2xl bg-emerald-600 active:bg-emerald-500 text-white text-sm font-bold">OK</button>
+      </div>
+      <input id="syncEmailInput" type="email" inputmode="email" autocapitalize="none" placeholder="Google Mail (მხოლოდ ხელით შეყვანისას)" class="w-full bg-zinc-950 border border-zinc-800 focus:border-emerald-500 rounded-2xl px-4 py-3 text-sm text-white outline-none" oninput="syncSharedEmailUI()" />
+      <div id="mailMatchPromptBox" class="hidden"></div><span id="syncStatusBadge" class="hidden"></span>
+    </div>
+
+    <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-4 space-y-2.5">
+      <div class="text-xs font-bold text-zinc-200">📲 VELORIS აპი</div>
+      <button type="button" onclick="installApp()" id="installBtn" class="w-full py-3 rounded-2xl bg-cyan-500 active:bg-cyan-400 text-zinc-950 text-sm font-extrabold">📲 აპად დაყენება</button>
+      <div id="iosInstallHint" class="hidden text-[12px] text-zinc-300 bg-zinc-950 border border-zinc-800 rounded-2xl p-3 leading-relaxed">
+        iPhone/iPad-ზე: Safari → <b>გაზიარება ⬆️</b> → <b>„საწყის ეკრანზე დამატება“</b>.
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="qrOverlay" class="hidden fixed inset-0 bg-black flex flex-col" style="z-index:2147483600">
+  <div class="flex items-center justify-between p-4 text-white" style="padding-top:calc(env(safe-area-inset-top) + 12px)">
+    <div class="text-sm font-bold">დაასკანერე მანქანის QR</div>
+    <button type="button" onclick="closePhoneScanner()" class="w-10 h-10 rounded-full bg-white/15 text-lg">✕</button>
+  </div>
+  <div class="relative flex-1 overflow-hidden">
+    <video id="qrScannerVideo" playsinline muted autoplay class="absolute inset-0 w-full h-full object-cover"></video>
+    <canvas id="qrScannerCanvas" class="hidden"></canvas>
+    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div class="qr-frame"><i></i><i></i><i></i><i></i><span class="qr-line"></span></div>
+    </div>
+  </div>
+  <div class="p-4 space-y-3" style="padding-bottom:calc(env(safe-area-inset-bottom) + 16px)">
+    <p id="qrScannerStatus" class="text-center text-xs text-zinc-300">კამერის მზადება...</p>
+    <div class="grid grid-cols-3 gap-2">
+      <button type="button" id="qrTorchBtn" onclick="togglePhoneTorch()" class="hidden py-3 rounded-2xl bg-white/10 text-white text-xs font-bold">🔦 ფანარი</button>
+      <label class="py-3 rounded-2xl bg-white/10 text-white text-xs font-bold text-center cursor-pointer">🖼️ ფოტოდან<input type="file" accept="image/*" class="hidden" onchange="scanQrFromFile(this)" /></label>
+      <button type="button" onclick="closePhoneScanner(); switchPhonePane('connect'); document.getElementById('manualPairCodeInput')?.focus()" class="py-3 rounded-2xl bg-white/10 text-white text-xs font-bold">⌨️ კოდი</button>
+    </div>
+  </div>
+</div>
