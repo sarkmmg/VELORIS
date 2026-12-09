@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELORIS LITE — MCU1 YT Music</title>
+  <style>
+    body { background:#000; color:#fff; font-family:Arial,sans-serif; margin:0; padding:16px; }
+    .hdr { border-bottom:2px solid #00D1FF; padding-bottom:12px; margin-bottom:16px; display:flex; justify-content:space-between; }
+    .track { padding:16px; border:1px solid #333; margin-bottom:8px; border-radius:6px; cursor:pointer; font-size:16px; }
+    .track:hover { border-color:#00D1FF; color:#00D1FF; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <strong>VELORIS LITE (MCU1 Tegra Audio)</strong>
+    <a href="/" style="color:#00D1FF;text-decoration:none;font-size:14px;">სრული ვერსია</a>
+  </div>
+  <div id="now" style="font-size:20px;margin-bottom:14px;">აირჩიეთ ტრეკი YT Music-იდან</div>
+  <audio id="audio" controls style="width:100%;margin-bottom:18px;"></audio>
+  <div id="list">იტვირთება...</div>
+  <script>
+    // Pure ES5 compatible with Tesla MCU1 Nvidia Tegra Browser
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "/api/youtube/playlist", true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4 && xhr.status === 200) {
+        var data = JSON.parse(xhr.responseText);
+        var html = "";
+        for (var i = 0; i < data.tracks.length; i++) {
+          var t = data.tracks[i];
+          html += "<div class=\"track\" onclick=\"playTrack('" + t.id + "', '" + t.title.replace(/'/g, "") + "')\">" + (i + 1) + ". " + t.title + "</div>";
+        }
+        document.getElementById("list").innerHTML = html;
+      }
+    };
+    xhr.send();
+    function playTrack(id, title) {
+      document.getElementById("now").innerText = "▶ " + title;
+      var a = document.getElementById("audio");
+      a.src = "/api/youtube/audio?id=" + id;
+      a.play();
+    }
+  </script>
+</body>
+</html>

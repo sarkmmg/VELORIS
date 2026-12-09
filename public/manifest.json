@@ -1,0 +1,16 @@
+{
+  "name": "VELORIS OS",
+  "short_name": "VELORIS",
+  "description": "Luxury Infotainment, Smart Telemetry & Mobile Companion for Tesla",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07090D",
+  "theme_color": "#00D1FF",
+  "icons": [
+    {
+      "src": "/icons/veloris.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

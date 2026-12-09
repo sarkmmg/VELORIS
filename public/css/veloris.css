@@ -1,0 +1,128 @@
+/* VELORIS OS v2.0 — Adaptive Luxury Design System (OLED Night & Daylight) */
+:root {
+  --bg-base: #07090D;
+  --bg-surface: #0F131C;
+  --bg-elevated: #161D2B;
+  --border: rgba(255, 255, 255, 0.08);
+  --text-main: #F4F6FA;
+  --text-muted: #8E99AD;
+  --cyan: #00D1FF;
+  --emerald: #10B981;
+  --amber: #F59E0B;
+  --crimson: #EF4444;
+  --touch-min: 52px;
+}
+
+body.light-mode {
+  --bg-base: #F2F4F8;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #E8ECF4;
+  --border: rgba(15, 23, 42, 0.10);
+  --text-main: #0F172A;
+  --text-muted: #526077;
+  --cyan: #0284C7;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg-base);
+  color: var(--text-main);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.v-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 16px; background: var(--bg-surface); border-bottom: 1px solid var(--border);
+}
+.v-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.16em; }
+.v-btn {
+  background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--border);
+  padding: 9px 14px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  min-height: 40px; transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+.v-btn:hover { border-color: var(--cyan); }
+.v-btn-cyan { background: var(--cyan); color: #05080E; border-color: var(--cyan); }
+.v-btn-danger { background: rgba(239,68,68,0.18); color: #FCA5A5; border-color: rgba(239,68,68,0.45); }
+
+/* Single-Slot Auto-Rotating Diagnostics Bar */
+.v-alert-slot {
+  position: relative; overflow: hidden;
+  margin: 12px 16px 0; padding: 12px 16px; border-radius: 14px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg-surface);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.v-alert-danger { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.11); }
+.v-alert-amber  { border-color: rgba(245,158,11,0.55); background: rgba(245,158,11,0.11); }
+.v-alert-ok     { border-color: rgba(16,185,129,0.32); background: rgba(16,185,129,0.08); }
+.v-alert-progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--cyan); transition: width 0.08s linear; }
+
+/* Adaptive Workspace: Landscape (Model 3/Y, Refresh S/X 2021+) */
+.v-workspace {
+  flex: 1; display: grid; grid-template-columns: 350px 1fr; gap: 14px; padding: 14px 16px; min-height: 0;
+}
+
+/* Model S/X (<2021) Vertical 17-inch Portrait Screen */
+[data-screen-layout='portrait-tesla'] .v-workspace {
+  grid-template-columns: 1fr; grid-template-rows: auto 1fr;
+}
+
+/* MCU2/MCU3 Fullscreen Park Mode */
+:fullscreen .v-workspace, :-webkit-full-screen .v-workspace {
+  grid-template-columns: 290px 1fr;
+}
+
+/* Mobile Breakpoint */
+@media (max-width: 720px) {
+  .v-workspace { grid-template-columns: 1fr; }
+}
+
+.v-card {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.v-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v-kpi { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.v-kpi-label { font-size: 11px; color: var(--text-muted); }
+.v-kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+.v-input {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border); font-size: 13px;
+}
+
+#veloris-map { width: 100%; min-height: 290px; flex: 1; border-radius: 14px; background: #111622; border: 1px solid var(--border); }
+
+/* Conditional TPMS Visual Grid */
+.tpms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tpms-tire { padding: 10px; border-radius: 10px; background: rgba(0,0,0,0.22); border: 1px solid rgba(16,185,129,0.35); }
+.tpms-tire.low { border-color: var(--crimson); background: rgba(239,68,68,0.14); }
+
+/* Auto-Resize & Scrollable Modal */
+.v-modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+}
+.v-modal-backdrop.open { display: flex; }
+.v-modal-box {
+  width: 100%; max-width: 580px; max-height: 82vh; background: var(--bg-surface);
+  border: 1px solid var(--border); border-radius: 22px; display: flex; flex-direction: column; overflow: hidden;
+}
+.v-modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+
+/* Driver-Centric Bottom Dock */
+.v-dock {
+  display: flex; justify-content: center; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 10px 12px;
+  background: var(--bg-surface); border-top: 1px solid var(--border);
+}
+.v-dock button { min-height: var(--touch-min); min-width: 78px; shrink: 0; }
+.v-dock button.active { background: rgba(0,209,255,0.16); border-color: var(--cyan); color: var(--cyan); }
+
+/* Toast Notification (Zero alert() policy) */
+.v-toast {
+  position: fixed; bottom: 84px; right: 18px; z-index: 200; display: none;
+  background: #111827; color: #fff; border: 1px solid rgba(0,209,255,0.45);
+  padding: 10px 16px; border-radius: 12px; font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+}
