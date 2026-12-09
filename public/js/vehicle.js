@@ -5,6 +5,7 @@ let vehicleTimer = null, vehicleDemo = false, vehicleLast = null;
 
 function num(v) { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
 function pick(obj, keys) { for (const k of keys) { if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k]; } return null; }
+function boolPick(obj, keys) { const v = pick(obj, keys); return v === true || v === 1 || v === 'true'; }
 
 function normalizeAlerts(a) {
   if (!a) return [];
@@ -26,6 +27,7 @@ function normalizeVehicle(raw) {
   return {
     battery: num(pick(raw, ['battery', 'batteryLevel', 'battery_level', 'soc'])),
     rangeKm, odometerKm: odoKm,
+    gear: String(pick(raw, ['gear', 'shiftState', 'shift_state']) || '').trim().toUpperCase(),
     charging: {
       state: String(pick(ch, ['state', 'status']) || pick(raw, ['chargingState', 'charging_state']) || ''),
       powerKw: num(pick(ch, ['powerKw', 'power', 'charger_power'])),
@@ -36,9 +38,12 @@ function normalizeVehicle(raw) {
     outsideTemp: num(pick(raw, ['outsideTemp', 'outside_temp'])),
     locked: pick(raw, ['locked', 'isLocked']),
     sentry: pick(raw, ['sentry', 'sentryMode', 'sentry_mode']),
+    frunkOpen: boolPick(raw, ['frunkOpen', 'frunk_open', 'ft']),
+    trunkOpen: boolPick(raw, ['trunkOpen', 'trunk_open', 'rt']),
+    chargePortOpen: boolPick(raw, ['chargePortOpen', 'charge_port_open', 'chargePortDoorOpen']),
     tires: { fl: tire('fl', 'front_left'), fr: tire('fr', 'front_right'), rl: tire('rl', 'rear_left'), rr: tire('rr', 'rear_right') },
     software: String(pick(raw, ['software', 'softwareVersion', 'car_version']) || ''),
-    washerLow: pick(raw, ['washerFluidLow', 'washer_fluid_low', 'washerLow']) === true || pick(raw, ['washerFluidLow', 'washer_fluid_low', 'washerLow']) === 1,
+    washerLow: boolPick(raw, ['washerFluidLow', 'washer_fluid_low', 'washerLow']),
     alerts: normalizeAlerts(pick(raw, ['alerts', 'errors', 'warnings'])),
     updatedAt: updated
   };
@@ -46,9 +51,10 @@ function normalizeVehicle(raw) {
 
 function demoVehicle() {
   return normalizeVehicle({
-    battery: 18, rangeKm: 82, odometerKm: 12450,
+    battery: 18, rangeKm: 82, odometerKm: 12450, gear: 'D',
     charging: { state: 'Disconnected', powerKw: 0, minutesToFull: 0, limit: 80 },
-    insideTemp: 21, outsideTemp: 5, locked: true, sentry: false, washerLow: true,
+    insideTemp: 21, outsideTemp: 5, locked: true, sentry: false,
+    frunkOpen: false, trunkOpen: true, chargePortOpen: false, washerLow: true,
     tires: { fl: 2.9, fr: 2.9, rl: 2.8, rr: 2.1 }, software: '2026.8.2', updatedAt: Date.now()
   });
 }
@@ -117,6 +123,15 @@ function vehicleAlerts(v) {
   const out = [];
   const minBar = Number(appState.settings.minTireBar) || 2.5;
   const lowBatt = Number(appState.settings.lowBattThreshold) || 20;
+
+  // Drive (D) რეჟიმის შემოწმება: თუ gear === 'D' ან (gear არ მოდის და სიჩქარე >= 3 კმ/სთ / Drive ჩართულია)
+  const inDrive = v.gear ? v.gear === 'D' : (appState.currentSpeedKmh >= 3 || appState.driveModeManual);
+  if (inDrive) {
+    if (v.frunkOpen) out.push({ icon: '🚘', severity: 'danger', text: 'წინა საბარგული (Frunk) ღიაა!' });
+    if (v.trunkOpen) out.push({ icon: '🚪', severity: 'danger', text: 'უკანა საბარგული (Trunk) ღიაა!' });
+    if (v.chargePortOpen) out.push({ icon: '🔌', severity: 'amber', text: 'დამტენის პორტი ღიაა!' });
+  }
+
   Object.keys(TIRE_NAMES).forEach((k) => {
     const x = v.tires[k];
     if (x !== null && x < minBar) {
