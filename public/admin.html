@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>TeslaMedia · ადმინ პანელი</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { background:#09090b; color:#e4e4e7; font-family:system-ui,sans-serif; }
+    .card { background:#18181b; border:1px solid #27272a; border-radius:16px; padding:14px; }
+    .btn { padding:7px 12px; border-radius:10px; background:#27272a; font-size:12px; font-weight:700; color:#fff; }
+    .btn:hover { background:#3f3f46; } .btn.red { background:#b91c1c; } .btn.green { background:#047857; }
+    .tab { padding:8px 14px; border-radius:12px; background:#18181b; font-size:13px; font-weight:700; color:#a1a1aa; }
+    .tab.on { background:#dc2626; color:#fff; }
+    .in { background:#09090b; border:1px solid #3f3f46; border-radius:10px; padding:7px 10px; color:#fff; font-size:13px; width:100%; }
+    table { width:100%; font-size:12px; } th { text-align:left; color:#71717a; font-weight:600; padding:6px; } td { padding:6px; border-top:1px solid #27272a; vertical-align:middle; }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#52525b; } .dot.on { background:#10b981; }
+    #map { height:70vh; border-radius:16px; }
+  </style>
+</head>
+<body class="p-4 max-w-6xl mx-auto">
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-lg font-extrabold">🛠 TeslaMedia ადმინ პანელი</h1>
+    <div class="flex items-center gap-2"><span id="who" class="text-xs text-zinc-400"></span><button class="btn" onclick="adminSignIn()" id="signBtn">Google შესვლა</button></div>
+  </div>
+  <div id="gate" class="card text-sm text-zinc-300">შედი Google ანგარიშით. წვდომა მხოლოდ ადმინისტრატორს აქვს.</div>
+
+  <div id="app" class="hidden space-y-4">
+    <div id="stats" class="grid grid-cols-2 sm:grid-cols-6 gap-2"></div>
+    <div id="tabs" class="flex flex-wrap gap-2">
+      <button class="tab on" data-t="users" onclick="adminTab('users')">👥 მომხმარებლები</button>
+      <button class="tab" data-t="map" onclick="adminTab('map')">🗺 რუკა</button>
+      <button class="tab" data-t="msg" onclick="adminTab('msg')">✉️ შეტყობინება</button>
+      <button class="tab" data-t="viol" onclick="adminTab('viol')">🚨 დარღვევები</button>
+      <button class="tab" data-t="fb" onclick="adminTab('fb')">📨 საჩივრები და FAQ</button>
+      <button class="tab" data-t="chat" onclick="adminTab('chat')">💬 ჩატი</button>
+      <button class="tab" data-t="lb" onclick="adminTab('lb')">🏆 ლიდერბორდი</button>
+      <button class="tab" data-t="cfg" onclick="adminTab('cfg')">⚙️ პარამეტრები</button>
+      <button class="tab" data-t="audit" onclick="adminTab('audit')">📜 ჟურნალი</button>
+    </div>
+
+    <section id="p-users" class="card"><input id="uFilter" class="in mb-2" placeholder="ძებნა: სახელი ან მეილი" oninput="renderUsers()" /><div class="overflow-x-auto"><table><thead><tr><th></th><th>მომხმარებელი</th><th>მანქანა</th><th>სიჩქარე</th><th>ქულა</th><th>ბოლოს</th><th>მოქმედება</th></tr></thead><tbody id="uBody"></tbody></table></div></section>
+    <section id="p-map" class="hidden"><div id="map"></div><div class="text-[11px] text-zinc-500 mt-1">ჩანს მხოლოდ მათი მდებარეობა, ვინც თანხმობა მისცა.</div></section>
+    <section id="p-msg" class="hidden card space-y-2">
+      <label class="text-xs text-zinc-400">ადრესატი<select id="mTo" class="in"></select></label>
+      <input id="mTitle" class="in" maxlength="80" placeholder="სათაური" />
+      <textarea id="mText" class="in" rows="3" maxlength="400" placeholder="ტექსტი"></textarea>
+      <div class="flex gap-2 items-center"><label class="text-xs text-zinc-400">საერთო სიახლის ვადა (დღე)<input id="mDays" class="in" value="7" style="width:80px" /></label><button class="btn green" onclick="sendMsg()">გაგზავნა</button></div>
+      <div class="text-xs text-zinc-500">„ყველა“ → სიახლე ჩანს ყველას ზარში. კონკრეტული მომხმარებელი → პირადი შეტყობინება.</div>
+      <div class="text-xs text-zinc-400 mt-2">ბოლო გაგზავნილი სიახლეები:</div><div id="mHist" class="text-xs space-y-1"></div>
+    </section>
+    <section id="p-viol" class="hidden space-y-3"><div class="card"><div class="text-sm font-bold mb-2">დარღვევები</div><div class="overflow-x-auto"><table><thead><tr><th>დრო</th><th>მომხმარებელი</th><th>სიჩქარე</th><th>სტატუსი</th><th></th></tr></thead><tbody id="vBody"></tbody></table></div></div>
+      <div class="card"><div class="text-sm font-bold mb-2">გასაჩივრებები</div><div id="apBody" class="space-y-2 text-xs"></div></div></section>
+    <section id="p-fb" class="hidden space-y-3">
+      <div class="card"><div class="text-sm font-bold mb-2">მომხმარებელთა შეტყობინებები</div><div id="fbBody" class="space-y-2 text-xs"></div></div>
+      <div class="card space-y-2"><div class="text-sm font-bold">ხშირად დასმული კითხვები (FAQ)</div><div id="faqBody" class="space-y-2 text-xs"></div>
+        <input id="faqQ" class="in" placeholder="კითხვა" /><textarea id="faqA" class="in" rows="2" placeholder="პასუხი"></textarea><button class="btn green" onclick="faqAdd()">დამატება</button>
+        <div class="text-[11px] text-zinc-500">სანამ საკუთარ კითხვებს დაამატებ, მომხმარებლებს ნაგულისხმევი 4 კითხვა ეჩვენებათ.</div></div>
+    </section>
+    <section id="p-chat" class="hidden card"><div class="text-xs text-amber-300 mb-2">ჩატის ჩართვა/გამორთვა: ⚙️ პარამეტრები → „საერთო ჩატი“. ახლა ბოლო შეტყობინებებია:</div><div id="chatBody" class="space-y-1 text-xs"></div></section>
+    <section id="p-lb" class="hidden card"><div class="text-sm font-bold mb-2">ლიდერბორდის მოდერაცია</div><div id="lbBody" class="space-y-3 text-xs"></div></section>
+    <section id="p-cfg" class="hidden card space-y-3">
+      <div class="text-xs text-amber-300">შეზღუდვები და დარღვევების დეტექცია ნაგულისხმევად გამორთულია: მომხმარებლები არაფერს ხედავენ, სანამ აქ არ ჩართავ.</div>
+      <div id="cfgForm" class="grid sm:grid-cols-2 gap-3 text-xs"></div>
+      <button class="btn green" onclick="saveCfg()">შენახვა</button>
+    </section>
+    <section id="p-audit" class="hidden card"><div class="overflow-x-auto"><table><thead><tr><th>დრო</th><th>ადმინი</th><th>მოქმედება</th><th>ობიექტი</th><th>დეტალი</th></tr></thead><tbody id="aBody"></tbody></table></div></section>
+  </div>
+  <script src="js/admin.js"></script>
+</body>
+</html>

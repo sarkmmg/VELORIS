@@ -1,9 +1,7 @@
 /* მანქანის პანელი: Firebase RTDB, Teslemetry და Android BLE + VELORIS 1-სლოტიანი შეცდომების დაფა და TPMS */
 const VEHICLE_POLL_MS = 20000;
 const VEHICLE_STALE_MIN = 15;
-let vehicleTimer = null;
-let vehicleDemo = false;
-let vehicleLast = null;
+let vehicleTimer = null, vehicleDemo = false, vehicleLast = null;
 
 function num(v) { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
 function pick(obj, keys) { for (const k of keys) { if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k]; } return null; }
@@ -27,8 +25,7 @@ function normalizeVehicle(raw) {
   if (updated !== null && updated < 1e12) updated *= 1000;
   return {
     battery: num(pick(raw, ['battery', 'batteryLevel', 'battery_level', 'soc'])),
-    rangeKm,
-    odometerKm: odoKm,
+    rangeKm, odometerKm: odoKm,
     charging: {
       state: String(pick(ch, ['state', 'status']) || pick(raw, ['chargingState', 'charging_state']) || ''),
       powerKw: num(pick(ch, ['powerKw', 'power', 'charger_power'])),
@@ -101,22 +98,15 @@ async function fetchVehicleData() {
     const raw = await res.json();
     if (!raw) return { data: null, error: 'empty' };
     return { data: normalizeVehicle(raw), error: '' };
-  } catch (e) {
-    return { data: null, error: 'network' };
-  }
+  } catch (e) { return { data: null, error: 'network' }; }
 }
 
 const VEH_ERRORS = {
-  setup: 'ჩაწერე Firebase-ის მისამართი',
-  offline: 'ინტერნეტ კავშირი არ არის',
-  denied: 'Firebase-ის წაკითხვა დაბლოკილია',
-  http: 'Firebase-მა შეცდომა დააბრუნა',
-  empty: 'მონაცემები ცარიელია',
-  network: 'სერვისთან კავშირი ვერ დამყარდა',
-  tokenbad: 'Teslemetry-ს ტოკენი არასწორია',
-  asleep: 'მანქანა ძილშია',
-  novehicle: 'მანქანა ვერ მოიძებნა',
-  tmhttp: 'Teslemetry შეცდომა'
+  setup: 'ჩაწერე Firebase-ის მისამართი', offline: 'ინტერნეტ კავშირი არ არის',
+  denied: 'Firebase-ის წაკითხვა დაბლოკილია', http: 'Firebase შეცდომა',
+  empty: 'მონაცემები ცარიელია', network: 'კავშირი ვერ დამყარდა',
+  tokenbad: 'Teslemetry ტოკენი არასწორია', asleep: 'მანქანა ძილშია',
+  novehicle: 'მანქანა ვერ მოიძებნა', tmhttp: 'Teslemetry შეცდომა'
 };
 
 function setText(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }
@@ -131,8 +121,7 @@ function vehicleAlerts(v) {
     const x = v.tires[k];
     if (x !== null && x < minBar) {
       out.push({
-        icon: '🛞',
-        severity: 'danger',
+        icon: '🛞', severity: 'danger',
         text: `საბურავი დაშვებულია: ${TIRE_NAMES[k]} — ${appState.settings.speedUnit === 'mph' ? `${(x * 14.5038).toFixed(0)} psi` : `${x.toFixed(1)} bar`}`
       });
     }
@@ -197,7 +186,6 @@ function renderVehicle(v, error) {
   const configured = vehicleSourceOn() || vehicleDemo;
   setup?.classList.toggle('hidden', configured && !error);
   document.getElementById('vehDemoBanner')?.classList.toggle('hidden', !vehicleDemo);
-
   if (!v) {
     grid?.classList.add('hidden');
     if (chip) { chip.textContent = VEH_ERRORS[error] || 'არ არის დაკავშირებული'; chip.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-500/15 text-red-300'; }
@@ -205,15 +193,12 @@ function renderVehicle(v, error) {
     return;
   }
   grid?.classList.remove('hidden');
-
   const mph = appState.settings.speedUnit === 'mph';
   const dist = (km) => (km === null ? '--' : Math.round(mph ? km * 0.621371 : km));
   const unit = mph ? 'მილი' : 'კმ';
   const batt = v.battery === null ? null : Math.max(0, Math.min(100, v.battery));
-
   setText('vehBattery', batt === null ? '--' : Math.round(batt));
-  setText('vehRange', dist(v.rangeKm));
-  setText('vehRangeUnit', unit);
+  setText('vehRange', dist(v.rangeKm)); setText('vehRangeUnit', unit);
   const bar = document.getElementById('vehBatteryBar');
   if (bar) {
     bar.style.width = `${batt || 0}%`;
@@ -221,7 +206,6 @@ function renderVehicle(v, error) {
   }
   const lim = document.getElementById('vehChargeLimit');
   if (lim) { const has = v.charging.limit !== null; lim.classList.toggle('hidden', !has); if (has) lim.style.left = `${v.charging.limit}%`; }
-
   const chBox = document.getElementById('vehCharging');
   const st = v.charging.state.toLowerCase();
   const active = /charg/.test(st) && !/disconn|stopp|complete/.test(st);
@@ -233,24 +217,20 @@ function renderVehicle(v, error) {
     if (v.charging.limit) parts.push(`ლიმიტი ${v.charging.limit}%`);
     chBox.textContent = parts.join(' · ');
   }
-
   const deg = (t) => (t === null ? '--' : `${Math.round(t)}°C`);
   const yn = (b) => (b === null || b === undefined ? '--' : (b ? 'დიახ' : 'არა'));
-  setText('vehInside', deg(v.insideTemp));
-  setText('vehOutside', deg(v.outsideTemp));
-  setText('vehLocked', yn(v.locked));
-  setText('vehSentry', yn(v.sentry));
+  setText('vehInside', deg(v.insideTemp)); setText('vehOutside', deg(v.outsideTemp));
+  setText('vehLocked', yn(v.locked)); setText('vehSentry', yn(v.sentry));
   setText('vehOdo', v.odometerKm === null ? '--' : `${dist(v.odometerKm).toLocaleString('ka-GE')} ${unit}`);
   setText('vehSoftware', v.software || '--');
   const tp = (x) => (x === null ? '--' : (mph ? `${(x * 14.5038).toFixed(0)} psi` : `${x.toFixed(1)} bar`));
   setText('vehTireFl', tp(v.tires.fl)); setText('vehTireFr', tp(v.tires.fr));
   setText('vehTireRl', tp(v.tires.rl)); setText('vehTireRr', tp(v.tires.rr));
-
   const ageMin = v.updatedAt ? Math.round((Date.now() - v.updatedAt) / 60000) : null;
   const stale = ageMin !== null && ageMin > VEHICLE_STALE_MIN;
   setText('vehUpdated', ageMin === null ? '' : `ბოლო განახლება: ${ageMin < 1 ? 'ახლახან' : `${ageMin} წთ წინ`}`);
   if (chip) {
-    chip.textContent = vehicleDemo ? 'დემო' : (stale ? 'მონაცემები დაძველებულია' : '● ცოცხალი');
+    chip.textContent = vehicleDemo ? 'დემო' : (stale ? 'დაძველებულია' : '● ცოცხალი');
     chip.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold ${vehicleDemo || stale ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`;
   }
   updateHeaderBattery(v);

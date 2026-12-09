@@ -1,4 +1,3 @@
-<!-- მანქანის პანელი (js/vehicle.js): ბატარეა, მანძილი, დატენვა, კლიმატი, ვიზუალური TPMS -->
 <section id="view-vehicle" class="hidden max-w-5xl mx-auto space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-2.5">
@@ -14,9 +13,7 @@
 
   <div id="vehSetup" class="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-3">
     <div class="text-sm font-bold text-white">მანქანის მონაცემების მიერთება</div>
-    <p class="text-xs text-zinc-400 leading-relaxed">
-      მონაცემები მოდის <b>Teslemetry</b>, <b>Firebase Realtime Database</b> ან <b>Android BLE აპიდან</b>.
-    </p>
+    <p class="text-xs text-zinc-400 leading-relaxed">მონაცემები მოდის <b>Teslemetry</b>, <b>Firebase Realtime Database</b> ან <b>Android BLE აპიდან</b>.</p>
     <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-3 space-y-2">
       <div class="text-xs font-bold text-white">⚡ Teslemetry</div>
       <div class="grid sm:grid-cols-3 gap-2 text-xs">
@@ -36,7 +33,7 @@
     </div>
   </div>
 
-  <div id="vehDemoBanner" class="hidden text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">👁️ ეს დემო მონაცემებია — რეალური მანქანის მონაცემები არ არის.</div>
+  <div id="vehDemoBanner" class="hidden text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">👁️ ეს დემო მონაცემებია.</div>
 
   <div id="vehGrid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
     <div class="lg:col-span-2 rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950 p-5 space-y-4">
@@ -66,12 +63,9 @@
       <div class="veh-stat"><div class="k">⬇️ ვერსია</div><div id="vehSoftware" class="v">--</div></div>
     </div>
 
-    <!-- ვიზუალური SVG TPMS შასი + 4 სტატისტიკა -->
     <div class="lg:col-span-3 rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-3">
       <div id="vehTpmsVisual"></div>
-      <div class="hidden">
-        <span id="vehTireFl"></span><span id="vehTireFr"></span><span id="vehTireRl"></span><span id="vehTireRr"></span>
-      </div>
+      <div class="hidden"><span id="vehTireFl"></span><span id="vehTireFr"></span><span id="vehTireRl"></span><span id="vehTireRr"></span></div>
     </div>
   </div>
 

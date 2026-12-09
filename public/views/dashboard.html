@@ -1,7 +1,5 @@
-<!-- Home / Dashboard — VELORIS ტელემეტრია და ნავიგაცია (js/dashboard.js + js/veloris-diagnostics.js) -->
 <section id="view-home" class="space-y-4">
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
     <div id="telemetryHudCard" class="lg:col-span-5 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 border border-zinc-800/90 rounded-3xl p-5 flex flex-col justify-between shadow-xl transition-all duration-300">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
@@ -63,9 +61,7 @@
           <div class="veh-mini"><div class="k">სალონი</div><div id="homeIn" class="v">--</div></div>
           <div class="veh-mini"><div class="k">გარბენი</div><div id="homeOdo" class="v">--</div></div>
         </div>
-        <!-- 1-სლოტიანი ავტომატურად ცვლადი შეცდომების დაფა -->
         <div id="homeAlerts" class="space-y-1.5"></div>
-        <!-- პირობითი ვიზუალური TPMS (ჩნდება მხოლოდ შეცდომისას ან ღილაკით) -->
         <div id="homeTpmsVisual" class="hidden"></div>
         <div class="flex gap-2">
           <button type="button" onclick="switchTab('vehicle')" class="flex-1 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-zinc-200">🚗 მანქანის დეტალები</button>
@@ -104,16 +100,16 @@
             <div class="nav-mgrp">რუკა</div>
             <button type="button" onclick="cycleNavMapStyle()" title="რუკის სტილი" class="nav-mbtn"><span class="ic">🛰️</span>სტილი</button>
             <button type="button" id="navTrafficBtn" onclick="toggleNavTraffic()" title="საცობები" class="nav-mbtn"><span class="ic">🚦</span>საცობები</button>
-            <button type="button" id="navRotateBtn" onclick="toggleNavRotate()" title="რუკის ბრუნვა მიმართულებით" class="nav-mbtn"><span class="ic">🧭</span>ბრუნვა</button>
-            <button type="button" onclick="toggleNavFlip()" title="თუ ისარი უკუღმა მიდის — შეატრიალე" class="nav-mbtn"><span class="ic">🔄</span>შებრუნება</button>
+            <button type="button" id="navRotateBtn" onclick="toggleNavRotate()" title="რუკის ბრუნვა" class="nav-mbtn"><span class="ic">🧭</span>ბრუნვა</button>
+            <button type="button" onclick="toggleNavFlip()" title="შებრუნება" class="nav-mbtn"><span class="ic">🔄</span>შებრუნება</button>
             <div class="nav-mgrp">ადგილები</div>
-            <button type="button" id="navPinBtn" onclick="toggleNavPinMode()" title="პინის დასმა" class="nav-mbtn"><span class="ic">📌</span>პინი</button>
+            <button type="button" id="navPinBtn" onclick="toggleNavPinMode()" title="პინი" class="nav-mbtn"><span class="ic">📌</span>პინი</button>
             <button type="button" id="navChargersBtn" onclick="toggleChargers()" title="დამტენები" class="nav-mbtn"><span class="ic">⚡</span>დამტენები</button>
-            <button type="button" id="navParkBtn" onclick="toggleParked()" title="სად გავაჩერე მანქანა" class="nav-mbtn"><span class="ic">🅿️</span>პარკინგი</button>
+            <button type="button" id="navParkBtn" onclick="toggleParked()" title="პარკინგი" class="nav-mbtn"><span class="ic">🅿️</span>პარკინგი</button>
             <div class="nav-mgrp">სხვა</div>
-            <button type="button" id="navVoiceBtn" onclick="toggleNavVoice()" title="ხმოვანი მითითებები" class="nav-mbtn"><span class="ic">🔊</span>ხმა</button>
-            <button type="button" id="navOptsBtn" onclick="toggleNavOpts()" title="მარშრუტის პარამეტრები" class="nav-mbtn"><span class="ic">⚙️</span>პარამეტრები</button>
-            <button type="button" id="homeWinBtn" onclick="toggleHomeWindow()" title="რუკა / ვიდეო ამ ფანჯარაში" class="nav-mbtn"><span class="ic">🗺️</span>ვიდეო/რუკა</button>
+            <button type="button" id="navVoiceBtn" onclick="toggleNavVoice()" title="ხმა" class="nav-mbtn"><span class="ic">🔊</span>ხმა</button>
+            <button type="button" id="navOptsBtn" onclick="toggleNavOpts()" title="პარამეტრები" class="nav-mbtn"><span class="ic">⚙️</span>პარამეტრები</button>
+            <button type="button" id="homeWinBtn" onclick="toggleHomeWindow()" title="ვიდეო/რუკა" class="nav-mbtn"><span class="ic">🗺️</span>ვიდეო/რუკა</button>
             <button type="button" onclick="navDiag()" title="დიაგნოსტიკა" class="nav-mbtn"><span class="ic">🐞</span>დიაგნოსტიკა</button>
           </div>
         </div>

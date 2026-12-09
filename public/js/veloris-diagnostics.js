@@ -1,13 +1,7 @@
-/* VELORIS ჭკვიანი შეცდომების დაფა (1-სლოტიანი კარუსელი), Auto-Resize & Scrollable ფანჯარა და პირობითი SVG TPMS */
+/* VELORIS 1-სლოტიანი შეცდომების დაფა, Auto-Resize & Scrollable ფანჯარა და პირობითი SVG TPMS */
 (function (global) {
   'use strict';
-
-  var alerts = [];
-  var activeIdx = 0;
-  var paused = false;
-  var progress = 0;
-  var timer = null;
-  var manualTpmsOpen = false;
+  var alerts = [], activeIdx = 0, paused = false, progress = 0, timer = null, manualTpmsOpen = false;
 
   function esc(s) {
     return typeof global.escHtml === 'function' ? global.escHtml(s) : String(s || '').replace(/[&<>"']/g, function (c) {
@@ -34,10 +28,11 @@
   function buildTpmsSvgHtml(tires, minBar, mph) {
     var low = function (k) { return tires[k] !== null && tires[k] !== undefined && tires[k] < minBar; };
     var col = function (k) { return low(k) ? '#EF4444' : '#10B981'; };
+    var anyLow = low('fl') || low('fr') || low('rl') || low('rr');
     return '<div class="v-tpms-box">' +
       '<div class="flex items-center justify-between mb-2">' +
         '<span class="text-[11px] font-bold text-zinc-300">🛞 საბურავების წნევა (მინ. ' + fmtTire(minBar, mph) + ')</span>' +
-        '<span class="text-[10px] font-bold ' + ((low('fl')||low('fr')||low('rl')||low('rr')) ? 'text-red-400' : 'text-emerald-400') + '">' + ((low('fl')||low('fr')||low('rl')||low('rr')) ? '⚠️ დაბალი წნევა' : '✓ ნორმა') + '</span>' +
+        '<span class="text-[10px] font-bold ' + (anyLow ? 'text-red-400' : 'text-emerald-400') + '">' + (anyLow ? '⚠️ დაბალი წნევა' : '✓ ნორმა') + '</span>' +
       '</div>' +
       '<div class="v-tpms-grid">' +
         '<div class="v-tpms-col">' +
@@ -68,32 +63,26 @@
       if (typeof global.navChargersOn !== 'undefined' && !global.navChargersOn) global.toggleChargers();
       else if (typeof global.loadChargers === 'function') global.loadChargers();
     }
-    if (typeof global.showToast === 'function') global.showToast('⚡ რუკაზე ჩაირთო უახლოესი დამტენი სადგურები!');
+    if (typeof global.showToast === 'function') global.showToast('⚡ რუკაზე ჩაირთო უახლოესი დამტენები!');
   }
 
   function renderSlot() {
     var box = document.getElementById('homeAlerts');
     if (!box) return;
     box.classList.remove('hidden');
-
     if (!alerts.length) {
       box.innerHTML = '<div class="v-ticker-slot v-ticker-ok"><span class="text-xs font-bold">🟢 ყველა სისტემა გამართულია</span><span class="text-[10px] opacity-75">0 შეცდომა</span></div>';
       return;
     }
-
     var a = alerts[activeIdx] || alerts[0];
     var cls = a.severity === 'amber' ? 'v-ticker-amber' : a.severity === 'cyan' ? 'v-ticker-cyan' : 'v-ticker-danger';
     var countTag = alerts.length > 1 ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/30 shrink-0">' + (activeIdx + 1) + ' / ' + alerts.length + ' ↗</span>' : '<span class="text-[10px] opacity-75 shrink-0">სრულად ↗</span>';
     var actionBtn = a.action === 'CHARGER'
       ? '<button type="button" onclick="event.stopPropagation(); VelorisDiagnostics.findCharger()" class="px-2.5 py-1 rounded-lg bg-amber-400 text-zinc-950 text-[11px] font-extrabold shrink-0">📍 დამტენი</button>'
       : '';
-
     box.innerHTML =
       '<div class="v-ticker-slot ' + cls + '" onclick="VelorisDiagnostics.openModal()" onmouseenter="VelorisDiagnostics.setPaused(true)" onmouseleave="VelorisDiagnostics.setPaused(false)">' +
-        '<div class="flex items-center gap-2 min-w-0">' +
-          '<span class="text-base shrink-0">' + a.icon + '</span>' +
-          '<span class="text-xs font-bold truncate">' + esc(a.text) + '</span>' +
-        '</div>' +
+        '<div class="flex items-center gap-2 min-w-0"><span class="text-base shrink-0">' + a.icon + '</span><span class="text-xs font-bold truncate">' + esc(a.text) + '</span></div>' +
         '<div class="flex items-center gap-1.5 shrink-0">' + actionBtn + countTag + '</div>' +
         (alerts.length > 1 ? '<div id="vTickerProg" class="v-ticker-prog" style="width:' + progress + '%"></div>' : '') +
       '</div>';
@@ -109,11 +98,7 @@
       progress += (step / cfg.rotateMs) * 100;
       var bar = document.getElementById('vTickerProg');
       if (bar) bar.style.width = Math.min(100, progress) + '%';
-      if (progress >= 100) {
-        progress = 0;
-        activeIdx = (activeIdx + 1) % alerts.length;
-        renderSlot();
-      }
+      if (progress >= 100) { progress = 0; activeIdx = (activeIdx + 1) % alerts.length; renderSlot(); }
     }, step);
   }
 
@@ -132,8 +117,7 @@
         : '';
       return '<div class="rounded-2xl p-3.5 flex items-center justify-between gap-3 ' + cls + '">' +
         '<div class="flex items-center gap-2.5"><span class="text-lg">' + a.icon + '</span><div><div class="text-[10px] opacity-70 font-mono">#' + (i + 1) + '</div><div class="text-xs font-bold">' + esc(a.text) + '</div></div></div>' +
-        btn +
-      '</div>';
+        btn + '</div>';
     }).join('');
     m.classList.remove('hidden');
   }
@@ -152,7 +136,6 @@
     renderSlot();
     startTimer();
 
-    // პირობითი TPMS ვიზუალიზაცია მთავარზე (მხოლოდ შეცდომისას, თუ სეთინგში ასეა)
     var tpmsSlot = document.getElementById('homeTpmsVisual');
     if (tpmsSlot && vehicle && vehicle.tires) {
       var hasLow = ['fl', 'fr', 'rl', 'rr'].some(function (k) {
@@ -163,16 +146,13 @@
       if (show) tpmsSlot.innerHTML = buildTpmsSvgHtml(vehicle.tires, cfg.minBar, cfg.mph);
     }
 
-    // სრული TPMS შასი მანქანის გვერდზე (vehicle.html)
     var vehTpmsSlot = document.getElementById('vehTpmsVisual');
     if (vehTpmsSlot && vehicle && vehicle.tires) {
       vehTpmsSlot.innerHTML = buildTpmsSvgHtml(vehicle.tires, cfg.minBar, cfg.mph);
     }
   }
 
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeModal();
-  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
 
   global.VelorisDiagnostics = {
     update: update,

@@ -20,7 +20,6 @@ function readSettingsForm() {
   s.navCursor = el('setNavCursor')?.value || 'arrow';
   s.navZoom = Math.min(19, Math.max(13, Number(el('setNavZoom')?.value) || 17));
   s.apiKey = (el('setApiKey')?.value || '').trim();
-  // VELORIS ახალი პარამეტრები
   s.minTireBar = Math.min(3.5, Math.max(1.5, Number(el('setMinTireBar')?.value) || 2.5));
   s.lowBattThreshold = Math.min(40, Math.max(5, Number(el('setLowBattThreshold')?.value) || 20));
   s.alertRotateSec = Math.min(10, Math.max(2.5, Number(el('setAlertRotateSec')?.value) || 4.5));

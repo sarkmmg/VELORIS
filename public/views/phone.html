@@ -1,6 +1,4 @@
-<!-- VELORIS ტელეფონის აპი (js/phone.js) — მხოლოდ სკანერი და კოდის შეყვანა, QR გენერატორის გარეშე -->
 <section id="view-phone" class="hidden max-w-xl mx-auto space-y-3">
-
   <div id="installBanner" class="hidden rounded-2xl border border-cyan-500/30 bg-gradient-to-r from-cyan-600/15 to-zinc-900 p-3 flex items-center gap-3">
     <div class="w-10 h-10 rounded-xl bg-[#0F131C] border border-cyan-500/40 flex items-center justify-center shrink-0"><img src="icons/veloris.svg" alt="" class="w-6 h-6" /></div>
     <div class="min-w-0 flex-1">
@@ -11,7 +9,6 @@
     <button type="button" onclick="dismissInstallBanner()" class="text-zinc-500 text-lg px-1">✕</button>
   </div>
 
-  <!-- ═══ პულტი ═══ -->
   <div id="pane-control" class="phone-pane space-y-3">
     <div id="phoneConnBox" class="rounded-2xl border border-zinc-800 bg-zinc-900 p-3 flex items-center justify-between gap-3">
       <div class="min-w-0">
@@ -48,7 +45,6 @@
     </div>
   </div>
 
-  <!-- ═══ ძიება ═══ -->
   <div id="pane-search" class="phone-pane hidden space-y-3">
     <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
       <div class="flex bg-zinc-950 rounded-2xl border border-zinc-800 p-1 text-xs font-bold">
@@ -57,7 +53,7 @@
       </div>
       <div class="flex gap-2">
         <input id="phoneSearchInput" type="search" enterkeyhint="search" placeholder="მოძებნე ვიდეო ან სიმღერა..." oninput="phoneSearchEmptyCheck(this)" onkeydown="if(event.key==='Enter') phoneSearch()" class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 focus:border-cyan-400 rounded-2xl px-4 py-3 text-base text-white outline-none" />
-        <button type="button" id="phoneMicBtn" onclick="phoneVoice('phone')" class="px-4 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-lg" aria-label="ხმოვანი ძიება">🎤</button>
+        <button type="button" id="phoneMicBtn" onclick="phoneVoice('phone')" class="px-4 rounded-2xl bg-zinc-800 active:bg-zinc-700 text-lg">🎤</button>
         <button type="button" onclick="phoneSearch()" class="px-5 rounded-2xl bg-red-600 active:bg-red-500 text-white text-sm font-bold">🔎</button>
       </div>
       <button type="button" id="phoneCarMicBtn" onclick="phoneVoice('car')" class="w-full py-3 rounded-2xl bg-zinc-950 border border-zinc-800 active:bg-zinc-800 text-xs font-bold text-zinc-200">🎤 თქვი ტელეფონით → მანქანაში მოიძებნება</button>
@@ -67,7 +63,6 @@
     <button type="button" id="phoneMoreBtn" onclick="phoneSearchMore()" class="hidden w-full py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200">მეტის ჩატვირთვა ↓</button>
   </div>
 
-  <!-- ═══ ნავიგაცია ═══ -->
   <div id="pane-nav" class="phone-pane hidden space-y-3">
     <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
       <div class="text-sm font-bold text-white">🧭 მისამართი მანქანაში</div>
@@ -91,7 +86,6 @@
     </div>
   </div>
 
-  <!-- ═══ კავშირი (მხოლოდ QR სკანერი + ხელით კოდი + Google ორმხრივი Auto-Sync) ═══ -->
   <div id="pane-connect" class="phone-pane hidden space-y-3">
     <div class="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-3 text-center">
       <div class="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-2xl mx-auto">📷</div>

@@ -26,7 +26,6 @@
   <div id="playerBox" style="margin-bottom:14px;"></div>
   <div id="list">ჩატვირთვა...</div>
   <script>
-    // სუფთა ES5 — მუშაობს Tesla MCU1 ბრაუზერში ჭედვის გარეშე
     function doSearch() {
       var q = document.getElementById('q').value || 'music';
       var box = document.getElementById('list');
@@ -40,13 +39,10 @@
             var items = data.items || [];
             var html = '';
             for (var i = 0; i < items.length; i++) {
-              var it = items[i];
-              html += '<div class="row" onclick="playLite('' + it.id + '')">▶ ' + (it.title || it.id) + '</div>';
+              html += '<div class="row" onclick="playLite('' + items[i].id + '')">▶ ' + (items[i].title || items[i].id) + '</div>';
             }
             box.innerHTML = html || 'ვერაფერი მოიძებნა';
-          } else {
-            box.innerHTML = 'ძიების შეცდომა';
-          }
+          } else { box.innerHTML = 'ძიების შეცდომა'; }
         }
       };
       xhr.send();

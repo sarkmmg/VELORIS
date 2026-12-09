@@ -1,7 +1,7 @@
 /* VELORIS გლობალური კონფიგურაცია და მდგომარეობა (appState) */
 const DEFAULT_YT_API_KEY = '';
 const GOOGLE_CLIENT_ID = '92092012239-hb25gdiqpfbkmifckm5qvmpgo12ms05m.apps.googleusercontent.com';
-const MAPBOX_TOKEN = ''; // Mapbox ამოღებულია — ვიყენებთ Google Maps (veloris-maps.js) + OSRM
+const MAPBOX_TOKEN = '';
 
 const PIPED_SEARCH_INSTANCES = [
   'https://pipedapi.kavin.rocks',
@@ -45,82 +45,26 @@ const mediaChannel = (typeof BroadcastChannel !== 'undefined')
   : null;
 
 const appState = {
-  activeTab: 'home',
-  mediaContext: 'youtube',
-  queue: [],
-  currentIndex: -1,
-  ytItems: [],
-  ytCurrentQuery: 'ყველა',
-  musicShelves: {},
-  likedTracks: {},
-  playCounts: {},
-  googleAccessToken: '',
-  googleUser: null,
-  sharedSyncEmail: '',
-  mailCodeVerified: false,
-  deviceId: '',
-  remoteMode: 'browser',
-  remotePeers: 0,
-  userName: '',
-  pairCode: '',
-  gpsWatchId: null,
-  currentSpeedKmh: 0,
-  maxSpeedKmh: 0,
-  currentRoadLimitKmh: 60,
-  currentRoadName: 'გზის მონაკვეთის დადგენა...',
-  lastRoadFetchTime: 0,
-  lastRoadCoords: null,
-  overspeedTestActive: false,
-  driveModeManual: false,
-  driveAudioActive: false,
-  searchSeq: 0,
-  searchItems: [],
-  searchNextToken: '',
-  searchQuery: '',
-  searchCtx: 'youtube',
-  carTelemetry: null,
-  history: [],
-  myPlaylists: [],
-  mySubs: [],
-  gtasteAt: 0,
-  panelLoader: null,
-  googleTokenExpired: false,
+  activeTab: 'home', mediaContext: 'youtube', queue: [], currentIndex: -1,
+  ytItems: [], ytCurrentQuery: 'ყველა', musicShelves: {}, likedTracks: {}, playCounts: {},
+  googleAccessToken: '', googleUser: null, sharedSyncEmail: '', mailCodeVerified: false,
+  deviceId: '', remoteMode: 'browser', remotePeers: 0, userName: '', pairCode: '',
+  gpsWatchId: null, currentSpeedKmh: 0, maxSpeedKmh: 0, currentRoadLimitKmh: 60,
+  currentRoadName: 'გზის მონაკვეთის დადგენა...', lastRoadFetchTime: 0, lastRoadCoords: null,
+  overspeedTestActive: false, driveModeManual: false, driveAudioActive: false,
+  searchSeq: 0, searchItems: [], searchNextToken: '', searchQuery: '', searchCtx: 'youtube',
+  carTelemetry: null, history: [], myPlaylists: [], mySubs: [], gtasteAt: 0,
+  panelLoader: null, googleTokenExpired: false,
   settings: {
-    speedUnit: 'kmh',
-    toleranceType: 'kmh',
-    toleranceValue: 10,
-    autoNext: true,
-    swipeSensitivity: 70,
-    pipSize: '300px',
-    brightness: 100,
-    apiKey: '',
-    firebaseUrl: '',
-    firebasePath: 'telemetry',
-    teslemetryToken: '',
-    themeH: 192, themeS: 90, themeL: 50,
-    teslemetryVin: '',
-    driveAudioOnly: true,
-    autoplayOnOpen: true,
-    autoDriveSpeedKmh: 20,
-    navCursor: 'arrow',
-    navZoom: 17,
-    driveNever: false,
-    navTraffic: true,
-    navRotate: 'north',
-    minTireBar: 2.5,
-    lowBattThreshold: 20,
-    alertRotateSec: 4.5,
-    tpmsOnlyOnError: true,
-    mcuOverride: 'auto'
+    speedUnit: 'kmh', toleranceType: 'kmh', toleranceValue: 10, autoNext: true,
+    swipeSensitivity: 70, pipSize: '300px', brightness: 100, apiKey: '',
+    firebaseUrl: '', firebasePath: 'telemetry', teslemetryToken: '',
+    themeH: 192, themeS: 90, themeL: 50, teslemetryVin: '',
+    driveAudioOnly: true, autoplayOnOpen: true, autoDriveSpeedKmh: 20,
+    navCursor: 'arrow', navZoom: 17, driveNever: false, navTraffic: true, navRotate: 'north',
+    minTireBar: 2.5, lowBattThreshold: 20, alertRotateSec: 4.5, tpmsOnlyOnError: true, mcuOverride: 'auto'
   }
 };
 
-let ytPlayer = null;
-let isPlayerReady = false;
-let progressTimer = null;
-let tokenClient = null;
-let smoothMap = null;
-let userCarMarker = null;
-let destinationMarker = null;
-let routeLayer = null;
-let digitalZoomOffset = 0;
+let ytPlayer = null, isPlayerReady = false, progressTimer = null, tokenClient = null;
+let smoothMap = null, userCarMarker = null, destinationMarker = null, routeLayer = null, digitalZoomOffset = 0;

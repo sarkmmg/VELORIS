@@ -1,4 +1,4 @@
-/* VELORIS Core: 3-დონიანი MCU ამომცნობი (Settings -> WebGL -> მოდელი/წელი), Portrait/Landscape/Fullscreen ადაპტაცია და Google Auto-Sync */
+/* VELORIS Core: 3-დონიანი MCU ამომცნობი, Portrait/Landscape/Fullscreen ადაპტაცია და Google Auto-Sync */
 (function (global) {
   'use strict';
 
@@ -65,7 +65,6 @@
     var badge = document.getElementById('velorisMcuBadge');
     if (badge) badge.textContent = res.mcu.toUpperCase();
 
-    // თუ MCU1 დაფიქსირდა მანქანის ბრაუზერში, შევთავაზოთ ან გადავიყვანოთ /lite.html-ზე
     var isCar = document.body.classList.contains('role-car');
     if (isCar && res.mcu === 'mcu1' && override === 'mcu1' && location.pathname.indexOf('lite.html') === -1) {
       location.href = '/lite.html';
@@ -73,7 +72,6 @@
     return res;
   }
 
-  // MCU2 & MCU3 Fullscreen (Park P)
   function openTeslaFullscreen() {
     if (document.fullscreenElement) {
       document.exitFullscreen && document.exitFullscreen();
@@ -81,7 +79,6 @@
     }
     if (document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(function () {
-        // Tesla-ს ოფიციალური Fullscreen მექანიზმი Park რეჟიმში
         location.href = 'https://www.youtube.com/redirect?q=' + encodeURIComponent(location.href);
       });
     } else {
@@ -89,16 +86,12 @@
     }
   }
 
-  // Google ანგარიშის ორმხრივი ავტო-სინქრონიზაცია დაწყვილებისას (Car <-> Phone)
   function syncPairedGoogleEmail(emailFromPeer) {
     if (!emailFromPeer || !global.appState) return;
     var clean = String(emailFromPeer).trim().toLowerCase();
     if (!clean || clean.indexOf('@') === -1) return;
     var changed = false;
-    if (!global.appState.sharedSyncEmail) {
-      global.appState.sharedSyncEmail = clean;
-      changed = true;
-    }
+    if (!global.appState.sharedSyncEmail) { global.appState.sharedSyncEmail = clean; changed = true; }
     if (!global.appState.googleUser) {
       global.appState.googleUser = { email: clean, name: clean.split('@')[0], given_name: clean.split('@')[0], syncedByPair: true };
       changed = true;
@@ -111,9 +104,7 @@
   }
 
   window.addEventListener('resize', applyVelorisHardware);
-  window.addEventListener('DOMContentLoaded', function () {
-    setTimeout(applyVelorisHardware, 200);
-  });
+  window.addEventListener('DOMContentLoaded', function () { setTimeout(applyVelorisHardware, 200); });
 
   global.VelorisCore = {
     applyHardware: applyVelorisHardware,
