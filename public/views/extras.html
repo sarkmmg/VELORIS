@@ -1,0 +1,90 @@
+<!-- შეტყობინებები, მგზავრობის ჟურნალი, მანქანა/VIN (js/extras.js) -->
+<div id="notifModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-lg w-full p-5 space-y-3 shadow-2xl max-h-[92vh] flex flex-col">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-white">🔔 შეტყობინებები</h3>
+      <button type="button" onclick="closeNotifModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+    </div>
+    <div id="notifFilters" class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+      <button type="button" data-f="all" onclick="notifFilter('all')" class="x-chip on">ყველა</button>
+      <button type="button" data-f="car" onclick="notifFilter('car')" class="x-chip">🚗 მანქანა</button>
+      <button type="button" data-f="update" onclick="notifFilter('update')" class="x-chip">⬆️ განახლებები</button>
+      <button type="button" data-f="feature" onclick="notifFilter('feature')" class="x-chip">✨ ახალი ფუნქციები</button>
+      <button type="button" data-f="admin" onclick="notifFilter('admin')" class="x-chip">✉️ ადმინისგან</button>
+      <button type="button" data-f="news" onclick="notifFilter('news')" class="x-chip">📣 სიახლეები</button>
+    </div>
+    <div id="notifList" class="flex-1 overflow-y-auto space-y-2 min-h-[120px]"></div>
+    <div class="flex gap-2 text-xs">
+      <button type="button" onclick="notifMarkAll()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-white">✓ ყველა წაკითხულია</button>
+      <button type="button" onclick="notifClearRead()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-300">🗑 წაკითხულის წაშლა</button>
+    </div>
+    <div class="text-[11px] text-zinc-500">წაკითხული შეტყობინებების შენახვის ვადა იცვლება პარამეტრებში.</div>
+  </div>
+</div>
+
+<div id="tripsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-lg w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-white">⚡ მგზავრობები და ხარჯი</h3>
+      <button type="button" onclick="closeTripsModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+    </div>
+    <div id="tripSummary" class="grid grid-cols-3 gap-2"></div>
+    <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+      <span id="tripActiveInfo"></span>
+      <button type="button" onclick="tripFinish(true)" class="shrink-0 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-200">⏹ დასრულება</button>
+    </div>
+    <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-3 space-y-2">
+      <div class="text-xs font-bold text-white">🧮 ხარჯის კალკულატორი</div>
+      <div class="grid grid-cols-3 gap-2 text-[11px]">
+        <label class="text-zinc-400">მანძილი (კმ)<input id="calcKm" type="text" data-no-kb inputmode="decimal" value="100" oninput="calcEnergy()" class="x-in" /></label>
+        <label class="text-zinc-400">ხარჯი (ვტ.სთ/კმ)<input id="calcWh" type="text" data-no-kb inputmode="decimal" value="160" oninput="calcEnergy()" class="x-in" /></label>
+        <label class="text-zinc-400">ტარიფი (₾/კვტ.სთ)<input id="calcPrice" type="text" data-no-kb inputmode="decimal" value="0.30" oninput="calcEnergy()" class="x-in" /></label>
+      </div>
+      <div id="calcOut" class="text-sm font-extrabold text-emerald-400">—</div>
+    </div>
+    <div id="tripList" class="space-y-2"></div>
+    <button type="button" onclick="tripClearAll()" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-zinc-400">🗑 ისტორიის გასუფთავება</button>
+  </div>
+</div>
+
+<div id="vehicleModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-white">🚗 ჩემი მანქანა</h3>
+      <button type="button" onclick="closeVehicleModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+    </div>
+    <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-3 text-center">
+      <div class="car-avatar w-56 mx-auto"></div>
+      <div class="car-avatar-label text-sm font-extrabold text-white mt-1">მანქანა</div>
+    </div>
+    <div class="text-xs space-y-2">
+      <div class="text-zinc-400 font-semibold">VIN კოდი</div>
+      <div class="flex gap-2">
+        <input id="vinInput" type="text" data-no-kb maxlength="17" autocapitalize="characters" placeholder="5YJ3E1EA7KF000000" class="x-in flex-1 uppercase tracking-wider" />
+        <button type="button" onclick="vinDecodeAction()" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 font-bold text-white">გაშიფვრა</button>
+      </div>
+      <div id="vinResult" class="text-[11px] text-zinc-400"></div>
+      <div class="grid grid-cols-2 gap-2 text-[11px] text-zinc-400 pt-1">
+        <label>კომპლექტაცია (VIN-ში ზუსტად არ წერია)<select id="carTrim" onchange="setCarTrim(this.value)" class="x-in"><option value="">—</option><option>Standard Range</option><option>Long Range</option><option>Performance</option><option>Plaid</option></select></label>
+        <div>ფერი<div id="carColorRow" class="flex gap-2 mt-2"><button type="button" data-c="white" onclick="setCarColor('white')" class="car-sw" style="background:#e7e9ee"></button><button type="button" data-c="black" onclick="setCarColor('black')" class="car-sw" style="background:#1b1b1f"></button><button type="button" data-c="silver" onclick="setCarColor('silver')" class="car-sw" style="background:#9aa0a8"></button><button type="button" data-c="gray" onclick="setCarColor('gray')" class="car-sw" style="background:#4b4f57"></button><button type="button" data-c="blue" onclick="setCarColor('blue')" class="car-sw" style="background:#1f3fa8"></button><button type="button" data-c="red" onclick="setCarColor('red')" class="car-sw" style="background:#b3121c"></button></div></div>
+      </div>
+    </div>
+    <div class="text-xs space-y-2">
+      <div class="text-zinc-400 font-semibold">MCU (მანქანის კომპიუტერი)</div>
+      <div id="mcuChoice" class="grid grid-cols-3 gap-2">
+        <button type="button" data-mcu="1" onclick="setMcu(1)" class="x-chip">MCU 1<br><small>მსუბუქი</small></button>
+        <button type="button" data-mcu="2" onclick="setMcu(2)" class="x-chip">MCU 2<br><small>ბალანსი</small></button>
+        <button type="button" data-mcu="3" onclick="setMcu(3)" class="x-chip">MCU 3<br><small>სრული ეფექტები</small></button>
+      </div>
+      <p class="text-[11px] text-zinc-500">MCU 1/2-ზე ვთიშავთ ბუნდოვანებას, ანიმაციებს და ჩრდილებს, რომ საიტი სწრაფად იმუშაოს.</p>
+    </div>
+    <div class="text-xs">
+      <div class="text-zinc-400 font-semibold mb-1">ენერგია და ტარიფი</div>
+      <div class="grid grid-cols-3 gap-2 text-[11px]">
+        <label class="text-zinc-400">ბატარეა (კვტ.სთ)<input id="setBatteryKwh" type="text" data-no-kb inputmode="decimal" onchange="saveVehicleNumbers()" class="x-in" /></label>
+        <label class="text-zinc-400">ხარჯი (ვტ.სთ/კმ)<input id="setWhKm" type="text" data-no-kb inputmode="decimal" onchange="saveVehicleNumbers()" class="x-in" /></label>
+        <label class="text-zinc-400">ტარიფი (₾/კვტ.სთ)<input id="setKwhPrice" type="text" data-no-kb inputmode="decimal" onchange="saveVehicleNumbers()" class="x-in" /></label>
+      </div>
+    </div>
+  </div>
+</div>

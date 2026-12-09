@@ -1,0 +1,52 @@
+<!-- ანგარიში სერვერზე: თანხმობა, ბლოკი, ლიდერბორდი, ტაიმერი (js/cloud.js) -->
+<div id="consentModal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+    <h3 class="text-base font-extrabold text-white">📍 მდებარეობის გაზიარება</h3>
+    <p class="text-xs text-zinc-300 leading-relaxed">გინდა, TeslaMedia-ს ადმინისტრატორს ჰქონდეს წვდომა შენს მდებარეობასა და სიჩქარეზე? ეს გვეხმარება უსაფრთხოებასა და წესების დაცვაში.</p>
+    <ul class="text-[11px] text-zinc-400 space-y-1 list-disc pl-4">
+      <li>გაზიარება მხოლოდ შენი თანხმობით იწყება და ნებისმიერ დროს გამოირთვება (ანგარიშის ფანჯარა ან 📍 ნიშანი).</li>
+      <li>ჩართვისას ჰედერში ჩანს 📍 ინდიკატორი.</li>
+      <li>ინახება მხოლოდ ბოლო წერტილი, ხანმოკლედ; გამორთვისას მაშინვე იშლება.</li>
+      <li>უარის შემთხვევაშიც აპი იგივენაირად მუშაობს.</li>
+    </ul>
+    <div id="consentState" class="text-[11px] text-zinc-500"></div>
+    <div class="flex gap-2 text-xs">
+      <button type="button" onclick="consentAccept()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white">თანხმობა</button>
+      <button type="button" onclick="consentDecline()" class="flex-1 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-zinc-200">გამორთვა / უარი</button>
+    </div>
+    <button type="button" onclick="closeConsentModal()" class="w-full text-[11px] text-zinc-500 py-1">მოგვიანებით</button>
+  </div>
+</div>
+
+<div id="banOverlay" class="hidden fixed inset-0 z-[80] bg-black/95 flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-red-500/40 rounded-3xl max-w-md w-full p-5 space-y-3">
+    <h3 class="text-base font-extrabold text-red-300">⛔ წვდომა შეზღუდულია</h3>
+    <div id="banInfo" class="text-xs text-zinc-300"></div>
+    <textarea id="banAppealText" data-no-kb rows="3" maxlength="600" placeholder="გასაჩივრება: დაწერე რატომ ფიქრობ, რომ შეცდომაა" class="x-in"></textarea>
+    <button type="button" onclick="cloudSendAppeal()" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">გასაჩივრების გაგზავნა</button>
+  </div>
+</div>
+
+<div id="leaderModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-2xl w-full p-5 space-y-3 shadow-2xl max-h-[94vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-white">🏆 აჩქარების ლიდერბორდი</h3>
+      <button type="button" onclick="closeLeaderModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+    </div>
+    <div id="leaderHero"></div>
+    <div id="leaderTabs" class="flex flex-wrap gap-1.5 text-[11px] font-bold"></div>
+    <div id="leaderList" class="space-y-1.5"></div>
+    <button type="button" id="leaderMoreBtn" onclick="leaderMore()" class="hidden w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200">მეტი</button>
+    <button type="button" onclick="openRunModal()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-extrabold text-white">⏱ გაზომვა</button>
+  </div>
+</div>
+
+<div id="runModal" class="hidden fixed inset-0 z-[55] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-white">⏱ აჩქარების გაზომვა</h3>
+      <button type="button" onclick="closeRunModal()" class="text-zinc-400 hover:text-white text-lg">✕</button>
+    </div>
+    <div id="runBody"></div>
+  </div>
+</div>

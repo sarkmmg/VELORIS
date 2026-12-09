@@ -1,149 +1,145 @@
-const express = require('express');
+'use strict';
+
+/**
+ * TeslaMedia — სერვერი (Node.js + Express)
+ *  - public/ სტატიკური ფაილები (index.html, js/core.js)
+ *  - /api/yt-search, /api/search  → YouTube ძიების პროქსი
+ *  - /api/pair/*                  → მობილური ↔ მანქანის ბრაუზერის დაწყვილება და მართვა
+ * გაშვება: node server.js   (არასავალდებულო: YOUTUBE_API_KEY, PORT, CORS_ORIGIN)
+ */
+
 const path = require('path');
-const fs = require('fs');
+const express = require('express');
+const { createPairStore, createPairHandlers } = require('./lib/pair');
+const { createYoutubeSearch, createSearchHandler } = require('./lib/youtube');
+const { createLimiter } = require('./lib/ratelimit');
+const { createMapLinkHandler } = require('./lib/maplink');
+const { createPlaylistService, createPlaylistHandlers } = require('./lib/playlists');
+const { createStore } = require('./lib/store');
+const { createTeslemetryHandler } = require('./lib/teslemetry');
+const { createAuth, uidOf } = require('./lib/auth');
+const { createCloud } = require('./lib/cloud');
+const { registerCloudRoutes } = require('./lib/cloudRoutes');
+const { createSocial } = require('./lib/social');
+const { createVehicleTelemetry } = require('./lib/vehicleTelemetry');
 
-const store = require('./lib/store');
-const auth = require('./lib/auth');
-const rateLimit = require('./lib/ratelimit');
-const pairLib = require('./lib/pair');
-const telemetryLib = require('./lib/telemetry');
-const maplinkLib = require('./lib/maplink');
-const youtubeLib = require('./lib/youtube');
-const playlistsLib = require('./lib/playlists');
-const cloudLib = require('./lib/cloud');
+// Zero-Crash: გაუთვალისწინებელმა შეცდომამ პროცესი არ უნდა დააგდოს
+process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
+process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
 
-// Load .env without external dependencies
-const envPath = path.join(__dirname, '.env');
-if (fs.existsSync(envPath)) {
-  fs.readFileSync(envPath, 'utf8').split('\n').forEach((line) => {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+function createApp(opts = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1); // Render-ის პროქსის უკან req.ip სწორად იყოს
+
+  // CORS მხოლოდ მაშინ, თუ CORS_ORIGIN არის მითითებული (ერთი წყაროდან გაცემისას საჭირო არაა)
+  const corsOrigin = process.env.CORS_ORIGIN;
+  if (corsOrigin) {
+    app.use('/api', (req, res, next) => {
+      res.set({
+        'Access-Control-Allow-Origin': corsOrigin,
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Pair-Token, X-Pair-Code',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'
+      });
+      if (req.method === 'OPTIONS') return res.sendStatus(204);
+      next();
+    });
+  }
+
+  app.use(express.json({ limit: '64kb' }));
+  app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+
+  app.get('/healthz', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()) }));
+
+  // ─── YouTube ძიება ───
+  const searchLimiter = createLimiter({ windowMs: 60 * 1000, max: 60 });
+  const limitSearch = (req, res, next) => {
+    if (!searchLimiter.hit(req.ip)) return res.status(429).json({ items: [], error: 'rate_limited' });
+    next();
+  };
+  const searchHandler = createSearchHandler(createYoutubeSearch());
+  app.get('/api/yt-search', limitSearch, searchHandler);
+  app.get('/api/search', limitSearch, searchHandler);
+
+  // ─── პლეილისტები და მიქსები ───
+  const playlists = createPlaylistHandlers(createPlaylistService());
+  app.get('/api/map-link', limitSearch, createMapLinkHandler());
+  app.get('/api/yt-playlists', limitSearch, playlists.search);
+  app.get('/api/yt-playlist', limitSearch, playlists.get);
+  // ტელემეტრია: x-tesla-token → Teslemetry; სხვა შემთხვევაში Bearer Google token → Android აპიდან მიღებული მონაცემი
+  let vehicleTel = null;
+  const teslemetry = createTeslemetryHandler({ fetchImpl: opts.fetchImpl || fetch });
+  app.get('/api/tesla/data', limitSearch, (req, res, next) => {
+    if (req.headers['x-tesla-token']) return teslemetry(req, res);
+    auth.requireUser(req, res, () => vehicleTel.read(req, res).catch(next));
   });
-}
 
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.use(express.json({ limit: '2mb' }));
-app.use('/api/', rateLimit({ windowMs: 60_000, max: 180 }));
-app.use(express.static(path.join(__dirname, 'public')));
-
-// --- 1. Public Runtime Config (No Secrets) ---
-app.get('/api/config', (req, res) => {
-  res.json({
-    brand: 'VELORIS OS',
-    version: '2.0.0',
-    googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '',
-    firebase: {
-      apiKey: process.env.FIREBASE_API_KEY || '',
-      authDomain: process.env.FIREBASE_AUTH_DOMAIN || '',
-      databaseURL: process.env.FIREBASE_DB_URL || '',
-      projectId: process.env.FIREBASE_PROJECT_ID || ''
+  // ─── დაწყვილება / Remote Control ───
+  const store = createPairStore({
+    // QR/კოდით დაწყვილებული BLE აპის ტელემეტრია ბაზაშიც ინახება (მფლობელი = ოთახის Mail-ის uid)
+    onVehicle: async (email, vin, data) => {
+      const uid = uidOf(email);
+      const owner = await dataStore.get(`vehicleOwner/${vin}`);
+      if (owner && owner !== uid) return;
+      if (!owner) await dataStore.set(`vehicleOwner/${vin}`, uid);
+      await dataStore.set(`vehicles/${vin}/telemetry`, data);
+      await dataStore.set(`userVehicle/${uid}`, vin);
     }
   });
-});
+  const pair = createPairHandlers(store);
+  const sweepTimer = setInterval(() => store.sweep(), 5 * 60 * 1000);
+  if (sweepTimer.unref) sweepTimer.unref();
 
-// --- 2. Pairing, Remote Commands & Bidirectional Google Auto-Sync ---
-app.post('/api/pair/create', (req, res) => {
-  const { carGoogleEmail } = req.body || {};
-  res.json(pairLib.createSession(carGoogleEmail || null));
-});
+  const commandLimiter = createLimiter({ windowMs: 10 * 1000, max: 30 });
+  const limitCommands = (req, res, next) => {
+    if (!commandLimiter.hit(req.ip)) return res.status(429).json({ ok: false, error: 'rate_limited' });
+    next();
+  };
 
-app.post('/api/pair/confirm', (req, res) => {
-  const { code, phoneGoogleEmail } = req.body || {};
-  const result = pairLib.confirmPair(code, phoneGoogleEmail || null);
-  if (!result.ok) return res.status(404).json(result);
-  res.json(result);
-});
+  app.post('/api/pair/register', pair.register);
+  app.post('/api/pair/join', pair.join);
+  app.get('/api/pair/status', pair.status);
+  app.post('/api/pair/command', limitCommands, pair.command);
+  app.get('/api/pair/poll', pair.poll);
+  app.get('/api/pair/state', pair.getState);
+  app.post('/api/pair/state', pair.setState);
+  app.post('/api/pair/settings', pair.setSettings);
+  app.post('/api/pair/vehicle', limitCommands, pair.setVehicle);
+  app.post('/api/pair/leave', pair.leave);
 
-app.get('/api/pair/status/:code', (req, res) => {
-  const session = pairLib.getSession(req.params.code);
-  if (!session) return res.status(404).json({ ok: false, error: 'სესია ვერ მოიძებნა' });
-  res.json({ ok: true, session });
-});
+  // ─── ანგარიშები, ადმინი, ლიდერბორდი ───
+  const dataStore = opts.dataStore || createStore();
+  const cloud = createCloud({ store: dataStore });
+  const auth = createAuth({ fetchImpl: opts.fetchImpl || fetch });
+  const social = createSocial({ store: dataStore, cloud });
+  vehicleTel = createVehicleTelemetry({ store: dataStore });
+  const telLimiter = createLimiter({ windowMs: 10 * 1000, max: 30 });
+  const limitTel = (req, res, next) => (telLimiter.hit(req.ip) ? next() : res.status(429).json({ ok: false, error: 'rate_limited' }));
+  app.post('/api/me/vehicle/telemetry', limitTel, auth.requireUser, (req, res, next) => vehicleTel.ingest(req, res).catch(next));
+  registerCloudRoutes(app, { auth, cloud, social, limiter: createLimiter({ windowMs: 10 * 1000, max: 60 }) });
 
-app.post('/api/pair/command/:code', (req, res) => {
-  const result = pairLib.pushCommand(req.params.code, req.body || {});
-  if (!result.ok) return res.status(404).json(result);
-  res.json(result);
-});
+  app.use('/api', (req, res) => res.status(404).json({ ok: false, error: 'not_found' }));
 
-// --- 3. Vehicle Telemetry (Android APK / Firebase / Teslemetry) ---
-app.get('/api/telemetry/:code', (req, res) => {
-  res.json({ ok: true, telemetry: telemetryLib.getTelemetry(req.params.code) });
-});
+  // ─── სტატიკა ───
+  app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '5m' }));
 
-app.post('/api/telemetry/:code', (req, res) => {
-  const telemetry = telemetryLib.updateTelemetry(req.params.code, req.body || {});
-  res.json({ ok: true, telemetry });
-});
-
-// --- 4. MapLink (Send Google/Apple Maps Coordinates to Car) ---
-app.post('/api/maplink/parse', (req, res) => {
-  const parsed = maplinkLib.parseMapLink((req.body && req.body.url) || '');
-  res.json({ ok: true, destination: parsed });
-});
-
-// --- 5. YouTube, YT Music & MCU1 Audio-Only ---
-app.get('/api/youtube/playlist', (req, res) => {
-  res.json({ ok: true, tracks: playlistsLib.getMusicTracks() });
-});
-
-app.get('/api/youtube/audio', async (req, res) => {
-  const id = req.query.id;
-  if (!youtubeLib.isValidId(id)) {
-    return res.status(400).json({ ok: false, error: 'Invalid YouTube Video ID' });
-  }
-  const streamInfo = await youtubeLib.resolveAudioStream(id);
-  res.json({ ok: true, ...streamInfo });
-});
-
-// --- 6. Live TV / IPTV & User Playlists ---
-app.get('/api/tv/channels', (req, res) => {
-  res.json({ ok: true, channels: playlistsLib.getTvChannels() });
-});
-
-app.post('/api/playlists/add', (req, res) => {
-  const item = playlistsLib.addItem(req.body || {});
-  res.json({ ok: true, item });
-});
-
-// --- 7. Cloud Media Library ---
-app.get('/api/cloud/files', (req, res) => {
-  res.json({ ok: true, files: cloudLib.listFiles() });
-});
-
-app.post('/api/cloud/files', (req, res) => {
-  const file = cloudLib.addFile(req.body || {});
-  res.json({ ok: true, file });
-});
-
-// --- 8. PIN & Admin Diagnostics ---
-app.post('/api/auth/pin', (req, res) => {
-  const ok = auth.verifyPin((req.body && req.body.pin) || '');
-  if (!ok) return res.status(401).json({ ok: false, error: 'არასწორი PIN კოდი' });
-  res.json({ ok: true, token: auth.issueAdminToken() });
-});
-
-app.get('/api/admin/stats', auth.requireAdmin, (req, res) => {
-  res.json({
-    ok: true,
-    uptimeSec: Math.round(process.uptime()),
-    activePairs: pairLib.countSessions(),
-    cloudFiles: cloudLib.listFiles().length,
-    tvChannels: playlistsLib.getTvChannels().length,
-    storePath: store.STORE_FILE
+  // JSON-ის არასწორი body და სხვა შეცდომები
+  app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+    const status = err.status || err.statusCode || 500;
+    if (status >= 500) console.error('[express]', err);
+    if (res.headersSent) return;
+    res.status(status).json({ ok: false, error: status === 400 ? 'bad_request' : 'internal' });
   });
-});
 
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, brand: 'VELORIS OS', version: '2.0.0', ts: Date.now() });
-});
-
-if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log('[VELORIS OS v2.0] Ready at http://localhost:' + PORT);
-  });
+  return app;
 }
 
-module.exports = app;
+module.exports = { createApp };
+
+if (require.main === module) {
+  const port = Number(process.env.PORT) || 3000;
+  createApp().listen(port, () => {
+    console.log(`TeslaMedia გაშვებულია: http://localhost:${port}`);
+    if (!process.env.YOUTUBE_API_KEY) console.log('YOUTUBE_API_KEY არ არის — ძიება HTML პარსინგით იმუშავებს');
+  });
+}

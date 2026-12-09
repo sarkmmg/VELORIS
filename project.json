@@ -1,0 +1,190 @@
+{
+  "project": {
+    "name": "TeslaMedia",
+    "subtitle": "In-Car Infotainment, Telemetry & Remote Sync OS",
+    "description": "���������-������������������������������ ������������������������������ ������ ������������������������������ ���������������������������, ������������������������ ��������������������������������� ��������������������������������� (Tesla-���) ��������������������������� ������������������������������ ������ ������������������������ ������������������������������������������ ������������������������������ ������������������������������������."
+  },
+  "goals": [
+    {
+      "id": "telemetry_navigation",
+      "title": "������������������ ��������������� ������������������������������ ������ ���������������������������",
+      "details": "GPS ������������������������ ���������������, ������������ ������������������������ ��������������������� ������������������������������ ������������������������ (Overpass API), ������������������������������������ ��������������������������� ��������������������������������� ������ Mapbox/Leaflet ������������ ������������������������������������������."
+    },
+    {
+      "id": "youtube_yt_music",
+      "title": "YouTube ������ YT Music ������������������������������",
+      "details": "������������������������������ ������ ������������������������������ ������������������������������������ ��������������� ������ ������������������, ��������������� ��������������������������� ������������������ (/api/yt-search) ������������������ ��������������� ��������������������������� CORS ��������������������������������� ������ API ������������������ ���������������������������."
+    },
+    {
+      "id": "persistent_mini_player",
+      "title": "��������������������� (Persistent) ������������-������������������",
+      "details": "��������������������� ��������������������������� ������������������ ������������������������������ ������������������������������ ��������������������� ��������������� ��������������������� ������ ������ ��������������� ������������ ��������������������� ���������������������������������; ������������������ ��������������������������������� ������������������ ��������������������� ��������������������� Picture-in-Picture (PiP) ���������������������."
+    },
+    {
+      "id": "remote_sync",
+      "title": "������������������������������ ������ ������������������������ ��������������������������� ��������������������������������������� (Remote Control)",
+      "details": "������������������������ ��������������������������������� ������������������������ ��������������������� ������������������ ������������������ Google Mail-��������� ������ ��������������������������������� ��������������� (TM-XXXX) ������ QR ������������������������ ���������������������������."
+    }
+  ],
+  "architecture": {
+    "backend": {
+      "file": "server.js",
+      "runtime": "Node.js (Express)",
+      "endpoints": [
+        {
+          "path": "/api/yt-search",
+          "method": "GET",
+          "purpose": "YouTube ძიების პროქსი (?q=...&music=0|1). წყაროები: YouTube Data API (თუ YOUTUBE_API_KEY არის) → პირდაპირი HTML პარსინგი. პასუხი: {items:[{id,title,channel,thumb}], source, cached}. 5 წუთიანი კეში, 60 მოთხოვნა/წთ IP-ზე."
+        },
+        {
+          "path": "/api/search",
+          "method": "GET",
+          "purpose": "/api/yt-search-ის სარეზერვო სახელი (იგივე ლოგიკა)."
+        },
+        {
+          "path": "/api/pair/register",
+          "method": "POST",
+          "purpose": "მანქანა ქმნის ოთახს: {code, email, deviceId} → {token}. იგივე კოდზე სხვა მოწყობილობა → 409."
+        },
+        {
+          "path": "/api/pair/join",
+          "method": "POST",
+          "purpose": "ტელეფონი უერთდება: {code, email, deviceId} → {token}. კოდი და Mail უნდა ემთხვეოდეს (403), 10 ჩავარდნა/10 წთ IP-ზე → 429."
+        },
+        {
+          "path": "/api/pair/command",
+          "method": "POST",
+          "purpose": "ბრძანება მანქანაზე (header X-Pair-Token): PLAY_PAUSE, PLAY, PAUSE, NEXT, PREV, STOP, SEEK{percent}, SEARCH{q}, LIKE."
+        },
+        {
+          "path": "/api/pair/poll",
+          "method": "GET",
+          "purpose": "მანქანა long-poll-ით იღებს ბრძანებებს (?code&since&wait≤25 წმ)."
+        },
+        {
+          "path": "/api/pair/state",
+          "method": "GET/POST",
+          "purpose": "POST: მანქანა აქვეყნებს დაკვრის სტატუსს; GET: ტელეფონი კითხულობს."
+        },
+        {
+          "path": "/api/pair/status",
+          "method": "GET",
+          "purpose": "ოთახის სტატუსი (როლი, ტელეფონების რაოდენობა)."
+        },
+        {
+          "path": "/api/pair/leave",
+          "method": "POST",
+          "purpose": "ტელეფონი ტოვებს ოთახს / მანქანა ხურავს ოთახს."
+        },
+        {
+          "path": "/healthz",
+          "method": "GET",
+          "purpose": "Render health check."
+        }
+      ],
+      "files": [
+        "server.js",
+        "lib/pair.js",
+        "lib/youtube.js",
+        "lib/ratelimit.js"
+      ]
+    },
+    "frontend": [
+      {
+        "file": "public/index.html",
+        "purpose": "ჩარჩო (SPA): header, მუდმივი პლეერი და მინი-ბარი, view-ების ჩასართავი ადგილები (data-include)."
+      },
+      {
+        "file": "public/views/*.html",
+        "purpose": "dashboard, youtube, music, tv, remote ტაბები და settings, account, pair-qr მოდალები — თითო ფაილი."
+      },
+      {
+        "file": "public/js/*.js",
+        "purpose": "core, state, utils, account, dashboard, player, search, youtube, music, tv, remote, keyboard, settings, app — თითო მოდული, ერთი გლობალური scope."
+      },
+      {
+        "file": "public/css/app.css",
+        "purpose": "საერთო სტილები."
+      },
+      {
+        "file": "public/manifest.json, public/sw.js, public/icons/",
+        "purpose": "PWA: manifest, network-first Service Worker, აიკონები."
+      }
+    ]
+  },
+  "currentFocus": [
+    {
+      "issue": "��������������������� ������ ��������������������������������������������� ���������������������������������",
+      "solution": "������������������ ������������������ ������������������ ������������������������������ (Piped/Invidious) ������������������������������ ������������ ��������������� ��������������������������������� ��������������������� Render ������������������������ (/api/yt-search)."
+    },
+    {
+      "issue": "������������������������ ��������������������� ��������������������� (Zero-Crash)",
+      "solution": "Node.js v26 ������������������������ ������������ ��������������������������������������� ��������������������������������������������������� ��������������� try/catch ��������������������� ������ ��������������������������� HTML fallback-������."
+    },
+    {
+      "issue": "��������������������� ������ ��������������������� ���������������������������������������",
+      "solution": "Google Connect-������ ������������������ ������������������ Email-��������� ������ ��������������������� ������������������������������ TM-XXXX ��������������� ������������������������������ ������������������������������������������ ���������������������������������."
+    }
+  ],
+  "deployment": {
+    "startCommand": "node server.js",
+    "optionalEnvVars": [
+      "YOUTUBE_API_KEY",
+      "PORT",
+      "CORS_ORIGIN"
+    ],
+    "staticDirectory": "public/",
+    "test": "npm test",
+    "nodeVersion": ">=18"
+  },
+  "telemetry": {
+    "source": "index.html (ძველი ვერსია) → TeslaMedia Single-File App (ახალი დიზაინი და არქიტექტურა)",
+    "functions": [
+      "initGpsTelemetry",
+      "toggleGpsTracking",
+      "fetchRoadSpeedLimit",
+      "getEffectiveLimitKmh",
+      "evaluateSpeedAndAlert",
+      "toggleDriveMode",
+      "toggleOverspeedTest",
+      "resetMaxSpeed",
+      "centerMapOnUser",
+      "startHudClock"
+    ],
+    "state": [
+      "currentSpeedKmh",
+      "maxSpeedKmh",
+      "currentRoadLimitKmh",
+      "currentRoadName",
+      "lastRoadFetchTime",
+      "lastRoadCoords",
+      "overspeedTestActive",
+      "driveModeManual",
+      "gpsWatchId"
+    ],
+    "settings": [
+      "speedUnit",
+      "toleranceType",
+      "toleranceValue"
+    ],
+    "behavior": {
+      "overpassThrottle": "12 წმ და ~65 მ (0.0006°) მინიმუმი მოთხოვნებს შორის",
+      "limitFallbackByHighwayType": {
+        "motorway": 110,
+        "trunk": 90,
+        "primary": 60,
+        "secondary": 60,
+        "tertiary": 50,
+        "unclassified": 50,
+        "residential": 40,
+        "living_street": 20,
+        "other": 60
+      },
+      "autoDriveModeKmh": 20,
+      "units": [
+        "kmh",
+        "mph"
+      ]
+    }
+  }
+}
